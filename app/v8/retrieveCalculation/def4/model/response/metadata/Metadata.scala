@@ -1,5 +1,5 @@
 /*
- * Copyright 2023 HM Revenue & Customs
+ * Copyright 2026 HM Revenue & Customs
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -25,7 +25,7 @@ case class Metadata(calculationId: String,
                     taxYear: TaxYear,
                     requestedBy: String,
                     requestedTimestamp: Option[String],
-                    calculationReason: CalculationReason,
+                    calculationReason: Option[CalculationReason],
                     calculationTimestamp: Option[String],
                     calculationType: Def4_CalculationType,
                     finalisationTimestamp: Option[String],
@@ -44,7 +44,8 @@ object Metadata {
       (JsPath \ "taxYear").read[TaxYear] and
       (JsPath \ "requestedBy").read[String] and
       (JsPath \ "requestedTimestamp").readNullable[String] and
-      (JsPath \ "calculationReason").read[CalculationReason] and
+      // Map unknown enum values to None so the service can return a specific 500 error for unsupported calculation reasons
+      (JsPath \ "calculationReason").read[String].map(JsString(_).validate[CalculationReason].asOpt) and
       (JsPath \ "calculationTimestamp").readNullable[String] and
       (JsPath \ "calculationType").read[Def4_CalculationType] and
       (JsPath \ "finalisationTimestamp").readNullable[String] and

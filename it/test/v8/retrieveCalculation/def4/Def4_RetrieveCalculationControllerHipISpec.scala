@@ -1,5 +1,5 @@
 /*
- * Copyright 2025 HM Revenue & Customs
+ * Copyright 2026 HM Revenue & Customs
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,15 +17,16 @@
 package v8.retrieveCalculation.def4
 
 import api.models.errors.*
+import api.models.utils.JsonErrorValidators
 import api.services.{AuditStub, AuthStub, DownstreamStub, MtdIdLookupStub}
 import api.support.IntegrationBaseSpec
 import com.github.tomakehurst.wiremock.stubbing.StubMapping
-import play.api.libs.json.{JsObject, JsValue, Json}
+import play.api.libs.json.{JsObject, JsString, JsValue, Json}
 import play.api.libs.ws.{WSRequest, WSResponse}
 import play.api.test.Helpers.*
 import v8.retrieveCalculation.def4.model.Def4_CalculationFixture
 
-class Def4_RetrieveCalculationControllerHipISpec extends IntegrationBaseSpec with Def4_CalculationFixture {
+class Def4_RetrieveCalculationControllerHipISpec extends IntegrationBaseSpec with Def4_CalculationFixture with JsonErrorValidators {
 
   private trait Test {
     val nino: String                      = "ZG903729C"
@@ -75,7 +76,7 @@ class Def4_RetrieveCalculationControllerHipISpec extends IntegrationBaseSpec wit
             AuditStub.audit()
             AuthStub.authorised()
             MtdIdLookupStub.ninoFound(nino)
-            DownstreamStub.onSuccess(DownstreamStub.GET, downstreamUri, Map(), OK, downstreamResponseBody)
+            DownstreamStub.onSuccess(DownstreamStub.GET, downstreamUri, OK, downstreamResponseBody)
           }
 
           val response: WSResponse = await(request.get())
@@ -108,13 +109,33 @@ class Def4_RetrieveCalculationControllerHipISpec extends IntegrationBaseSpec wit
           }
         }
         val input = Seq(
-          ("AA1123A", "2018-19", "f2fb30e5-4ab6-4a29-b3c1-c7264259ff1c", BAD_REQUEST, NinoFormatError),
-          ("ZG903729C", "20177", "f2fb30e5-4ab6-4a29-b3c1-c7264259ff1c", BAD_REQUEST, TaxYearFormatError),
+          ("AA1123A", "2026-27", "f2fb30e5-4ab6-4a29-b3c1-c7264259ff1c", BAD_REQUEST, NinoFormatError),
+          ("ZG903729C", "202627", "f2fb30e5-4ab6-4a29-b3c1-c7264259ff1c", BAD_REQUEST, TaxYearFormatError),
           ("ZG903729C", "2016-17", "f2fb30e5-4ab6-4a29-b3c1-c7264259ff1c", BAD_REQUEST, RuleTaxYearNotSupportedError),
-          ("ZG903729C", "2020-22", "f2fb30e5-4ab6-4a29-b3c1-c7264259ff1c", BAD_REQUEST, RuleTaxYearRangeInvalidError),
-          ("ZG903729C", "2017-18", "bad id", BAD_REQUEST, CalculationIdFormatError)
+          ("ZG903729C", "2026-28", "f2fb30e5-4ab6-4a29-b3c1-c7264259ff1c", BAD_REQUEST, RuleTaxYearRangeInvalidError),
+          ("ZG903729C", "2026-27", "bad id", BAD_REQUEST, CalculationIdFormatError)
         )
         input.foreach(args => validationErrorTest.tupled(args))
+
+        "downstream returns an unsupported calculationReason" in new Test {
+          override val downstreamResponseBody: JsValue = calculationDownstreamJson.update(
+            "/metadata/calculationReason",
+            JsString("unsupportedReason")
+          )
+
+          override def setupStubs(): StubMapping = {
+            AuditStub.audit()
+            AuthStub.authorised()
+            MtdIdLookupStub.ninoFound(nino)
+            DownstreamStub.onSuccess(DownstreamStub.GET, downstreamUri, OK, downstreamResponseBody)
+          }
+
+          val response: WSResponse = await(request.get())
+          response.status shouldBe INTERNAL_SERVER_ERROR
+          response.json shouldBe Json.toJson(InternalError.forUnsupportedCalculationReason)
+          response.header("Content-Type") shouldBe Some("application/json")
+        }
+
         "downstream returns a service error" when {
           def serviceErrorTest(downstreamStatus: Int, downstreamCode: String, expectedStatus: Int, expectedBody: MtdError): Unit = {
             s"backend returns an $downstreamCode error and status $downstreamStatus" in new Test {
