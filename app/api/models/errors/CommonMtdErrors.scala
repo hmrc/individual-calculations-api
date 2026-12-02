@@ -45,7 +45,14 @@ object NotFoundFinalDeclarationError
       "The calculation ID was not found or does not correspond to the most recent calculation",
       NOT_FOUND)
 
-object InternalError extends MtdError("INTERNAL_SERVER_ERROR", "An internal server error occurred", INTERNAL_SERVER_ERROR)
+object InternalError extends MtdError("INTERNAL_SERVER_ERROR", "An internal server error occurred", INTERNAL_SERVER_ERROR) {
+
+  def forUnsupportedCalculationReason: MtdError = copy(
+    message =
+      "The calculation reason returned for this tax year is not supported by this version of the API. Please use version 9.0 of the API instead"
+  )
+
+}
 
 object BadRequestError extends MtdError("INVALID_REQUEST", "Invalid request", BAD_REQUEST)
 

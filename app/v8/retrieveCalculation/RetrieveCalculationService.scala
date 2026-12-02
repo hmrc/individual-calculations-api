@@ -1,5 +1,5 @@
 /*
- * Copyright 2023 HM Revenue & Customs
+ * Copyright 2026 HM Revenue & Customs
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,10 +18,11 @@ package v8.retrieveCalculation
 
 import api.controllers.RequestContext
 import api.models.errors.*
+import api.models.outcomes.ResponseWrapper
 import api.services.{BaseService, ServiceOutcome}
 import cats.implicits.*
 import v8.retrieveCalculation.models.request.RetrieveCalculationRequestData
-import v8.retrieveCalculation.models.response.RetrieveCalculationResponse
+import v8.retrieveCalculation.models.response.*
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
@@ -31,10 +32,23 @@ class RetrieveCalculationService @Inject() (connector: RetrieveCalculationConnec
 
   def retrieveCalculation(request: RetrieveCalculationRequestData)(implicit
       ctx: RequestContext,
-      ec: ExecutionContext): Future[ServiceOutcome[RetrieveCalculationResponse]] = {
+      ec: ExecutionContext): Future[ServiceOutcome[RetrieveCalculationResponse]] =
+    connector.retrieveCalculation(request).map(_.leftMap(mapDownstreamErrors(downstreamErrorMap)).flatMap(validateCalculationReason))
 
-    connector.retrieveCalculation(request).map(_.leftMap(mapDownstreamErrors(downstreamErrorMap)))
+  private def validateCalculationReason(wrapper: ResponseWrapper[RetrieveCalculationResponse]): ServiceOutcome[RetrieveCalculationResponse] = {
+    val isUnsupportedCalculationReason: Boolean = wrapper.responseData match {
+      case def3: Def3_RetrieveCalculationResponse if def3.metadata.calculationReason.isEmpty => true
+      case def4: Def4_RetrieveCalculationResponse if def4.metadata.calculationReason.isEmpty => true
+      case _                                                                                 => false
+    }
 
+    if (isUnsupportedCalculationReason) {
+      logger.warn(
+        s"[RetrieveCalculationService][validateCalculationReason] Unsupported calculationReason for correlationId: ${wrapper.correlationId}")
+      Left(ErrorWrapper(wrapper.correlationId, InternalError.forUnsupportedCalculationReason))
+    } else {
+      Right(wrapper)
+    }
   }
 
   private val downstreamErrorMap: Map[String, MtdError] = {

@@ -5,8 +5,14 @@ get:
   description: |
     This endpoint allows the developer to retrieve all the tax calculation data 
     for a given National Insurance number and Calculation ID.
-    
-    Note: if the calculation has been triggered recently and has not yet completed, this endpoint will return 404 Not Found.
+
+    **Note:** if the calculation has been triggered recently and has not yet completed, this endpoint will return 404 Not Found.
+
+    {{#if (enabled 'r23_1885_docs')}}
+    **Note:** If HMRC returns a `calculationReason` value that is not supported by version 8.0 of this API, the request will return
+    a `500 INTERNAL_SERVER_ERROR` with a message indicating that the calculation reason is not supported by this version of the API.
+    Use version 9.0 of the API to retrieve calculations with newer calculation reason values.
+    {{/if}}
 
     ### Test data
     Scenario simulations using `Gov-Test-Scenario` headers is only available in the sandbox environment.

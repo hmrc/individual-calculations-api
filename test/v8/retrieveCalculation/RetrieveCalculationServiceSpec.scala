@@ -1,5 +1,5 @@
 /*
- * Copyright 2023 HM Revenue & Customs
+ * Copyright 2026 HM Revenue & Customs
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,72 +20,122 @@ import api.models.domain.{CalculationId, Nino, TaxYear}
 import api.models.errors.*
 import api.models.outcomes.ResponseWrapper
 import api.services.ServiceSpec
-import uk.gov.hmrc.http.HeaderCarrier
 import v8.retrieveCalculation.def1.model.Def1_CalculationFixture
-import v8.retrieveCalculation.models.request.{Def1_RetrieveCalculationRequestData, RetrieveCalculationRequestData}
-import v8.retrieveCalculation.models.response.RetrieveCalculationResponse
+import v8.retrieveCalculation.def2.model.Def2_CalculationFixture
+import v8.retrieveCalculation.def3.model.Def3_CalculationFixture
+import v8.retrieveCalculation.def4.model.Def4_CalculationFixture
+import v8.retrieveCalculation.models.request.*
+import v8.retrieveCalculation.models.response.*
 
 import scala.concurrent.Future
 
 class RetrieveCalculationServiceSpec extends ServiceSpec with Def1_CalculationFixture {
 
   private val nino: Nino                   = Nino("ZG903729C")
-  private val taxYear: TaxYear             = TaxYear.fromMtd("2019-20")
   private val calculationId: CalculationId = CalculationId("someCalcId")
 
-  val request: RetrieveCalculationRequestData = Def1_RetrieveCalculationRequestData(nino, taxYear, calculationId)
-  val response: RetrieveCalculationResponse   = minimalCalculationResponse
+  private val def1Request: RetrieveCalculationRequestData =
+    Def1_RetrieveCalculationRequestData(nino, TaxYear.fromMtd("2019-20"), calculationId)
 
-  trait Test extends MockRetrieveCalculationConnector {
-    implicit val hc: HeaderCarrier = HeaderCarrier()
+  private val def2Request: RetrieveCalculationRequestData =
+    Def2_RetrieveCalculationRequestData(nino, TaxYear.fromMtd("2024-25"), calculationId)
 
-    val service = new RetrieveCalculationService(mockConnector)
+  private val def3Request: RetrieveCalculationRequestData =
+    Def3_RetrieveCalculationRequestData(nino, TaxYear.fromMtd("2025-26"), calculationId)
+
+  private val def4Request: RetrieveCalculationRequestData =
+    Def4_RetrieveCalculationRequestData(nino, TaxYear.fromMtd("2026-27"), calculationId)
+
+  private val def1ValidResponse: Def1_RetrieveCalculationResponse = minimalCalculationResponse
+
+  private val def2ValidResponse: Def2_RetrieveCalculationResponse =
+    new Def2_CalculationFixture {}.calculationDownstreamJson.as[Def2_RetrieveCalculationResponse]
+
+  private val def3ValidResponse: Def3_RetrieveCalculationResponse =
+    new Def3_CalculationFixture {}.calculationDownstreamJson.as[Def3_RetrieveCalculationResponse]
+
+  private val def4ValidResponse: Def4_RetrieveCalculationResponse =
+    new Def4_CalculationFixture {}.calculationDownstreamJson.as[Def4_RetrieveCalculationResponse]
+
+  private val def3UnsupportedReasonResponse: Def3_RetrieveCalculationResponse =
+    def3ValidResponse.copy(metadata = def3ValidResponse.metadata.copy(calculationReason = None))
+
+  private val def4UnsupportedReasonResponse: Def4_RetrieveCalculationResponse =
+    def4ValidResponse.copy(metadata = def4ValidResponse.metadata.copy(calculationReason = None))
+
+  private val validCases: Seq[(String, RetrieveCalculationRequestData, RetrieveCalculationResponse)] = Seq(
+    ("Def1", def1Request, def1ValidResponse),
+    ("Def2", def2Request, def2ValidResponse),
+    ("Def3", def3Request, def3ValidResponse),
+    ("Def4", def4Request, def4ValidResponse)
+  )
+
+  private val unsupportedCalculationReasonCases: Seq[(String, RetrieveCalculationRequestData, RetrieveCalculationResponse)] = Seq(
+    ("Def3", def3Request, def3UnsupportedReasonResponse),
+    ("Def4", def4Request, def4UnsupportedReasonResponse)
+  )
+
+  private trait Test extends MockRetrieveCalculationConnector {
+    val service: RetrieveCalculationService = new RetrieveCalculationService(mockConnector)
   }
 
-  "retrieveCalculation" should {
-    "return a valid response" when {
-      "a valid request is supplied" in new Test {
-        MockRetrieveCalculationConnector
-          .retrieveCalculation(request)
-          .returns(Future.successful(Right(ResponseWrapper(correlationId, response))))
+  "RetrieveCalculationService" when {
+    "retrieveCalculation" should {
+      "return a valid response" when {
+        validCases.foreach { (schemaName, request, validResponse) =>
+          s"the $schemaName schema is used" in new Test {
+            MockRetrieveCalculationConnector
+              .retrieveCalculation(request)
+              .returns(Future.successful(Right(ResponseWrapper(correlationId, validResponse))))
 
-        await(service.retrieveCalculation(request)).shouldBe(Right(ResponseWrapper(correlationId, response)))
+            await(service.retrieveCalculation(request)).shouldBe(Right(ResponseWrapper(correlationId, validResponse)))
+          }
+        }
       }
-    }
 
-    "return error response" when {
+      "return error response" when {
+        unsupportedCalculationReasonCases.foreach { (schemaName, request, unsupportedResponse) =>
+          s"the $schemaName schema is used and an unsupported calculationReason is returned" in new Test {
+            MockRetrieveCalculationConnector
+              .retrieveCalculation(request)
+              .returns(Future.successful(Right(ResponseWrapper(correlationId, unsupportedResponse))))
 
-      def serviceError(downstreamErrorCode: String, error: MtdError): Unit =
-        s"a $downstreamErrorCode error is returned from the service" in new Test {
-
-          MockRetrieveCalculationConnector
-            .retrieveCalculation(request)
-            .returns(Future.successful(Left(ResponseWrapper(correlationId, DownstreamErrors.single(DownstreamErrorCode(downstreamErrorCode))))))
-
-          await(service.retrieveCalculation(request)).shouldBe(Left(ErrorWrapper(correlationId, error)))
+            await(service.retrieveCalculation(request)).shouldBe(
+              Left(ErrorWrapper(correlationId, InternalError.forUnsupportedCalculationReason))
+            )
+          }
         }
 
-      // TODO ensure errors match
-      val errors = Seq(
-        ("INVALID_TAXABLE_ENTITY_ID", NinoFormatError),
-        ("INVALID_CALCULATION_ID", CalculationIdFormatError),
-        ("INVALID_CORRELATIONID", InternalError),
-        ("INVALID_CONSUMERID", InternalError),
-        ("NO_DATA_FOUND", NotFoundError),
-        ("SERVER_ERROR", InternalError),
-        ("SERVICE_UNAVAILABLE", InternalError),
-        ("UNMATCHED_STUB_ERROR", RuleIncorrectGovTestScenarioError)
-      )
+        def serviceError(downstreamErrorCode: String, error: MtdError): Unit =
+          s"a $downstreamErrorCode error is returned from the service" in new Test {
+            MockRetrieveCalculationConnector
+              .retrieveCalculation(def4Request)
+              .returns(Future.successful(Left(ResponseWrapper(correlationId, DownstreamErrors.single(DownstreamErrorCode(downstreamErrorCode))))))
 
-      val extraTysErrors = Seq(
-        ("INVALID_TAX_YEAR", TaxYearFormatError),
-        ("INVALID_CORRELATION_ID", InternalError),
-        ("INVALID_CONSUMER_ID", InternalError),
-        ("NOT_FOUND", NotFoundError),
-        ("TAX_YEAR_NOT_SUPPORTED", RuleTaxYearNotSupportedError)
-      )
+            await(service.retrieveCalculation(def4Request)).shouldBe(Left(ErrorWrapper(correlationId, error)))
+          }
 
-      (errors ++ extraTysErrors).foreach(args => serviceError.tupled(args))
+        val errors: Seq[(String, MtdError)] = Seq(
+          ("INVALID_TAXABLE_ENTITY_ID", NinoFormatError),
+          ("INVALID_CALCULATION_ID", CalculationIdFormatError),
+          ("INVALID_CORRELATIONID", InternalError),
+          ("INVALID_CONSUMERID", InternalError),
+          ("NO_DATA_FOUND", NotFoundError),
+          ("SERVER_ERROR", InternalError),
+          ("SERVICE_UNAVAILABLE", InternalError),
+          ("UNMATCHED_STUB_ERROR", RuleIncorrectGovTestScenarioError)
+        )
+
+        val extraTysErrors: Seq[(String, MtdError)] = Seq(
+          ("INVALID_TAX_YEAR", TaxYearFormatError),
+          ("INVALID_CORRELATION_ID", InternalError),
+          ("INVALID_CONSUMER_ID", InternalError),
+          ("NOT_FOUND", NotFoundError),
+          ("TAX_YEAR_NOT_SUPPORTED", RuleTaxYearNotSupportedError)
+        )
+
+        (errors ++ extraTysErrors).foreach(serviceError.tupled)
+      }
     }
   }
 
