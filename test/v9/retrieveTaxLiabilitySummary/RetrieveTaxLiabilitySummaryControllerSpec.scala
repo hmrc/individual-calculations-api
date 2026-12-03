@@ -22,7 +22,7 @@ import api.models.errors.*
 import api.models.outcomes.ResponseWrapper
 import play.api.Configuration
 import play.api.mvc.Result
-import v9.retrieveTaxLiabilitySummary.RetrieveTaxLiabilitySummaryFixtures.{def2Model, def2MtdJson}
+import v9.retrieveTaxLiabilitySummary.def2.Def2_RetrieveTaxLiabilitySummaryFixtures.{def2Model, def2MtdJson}
 import v9.retrieveTaxLiabilitySummary.model.request.RetrieveTaxLiabilitySummaryRequestData
 import v9.retrieveTaxLiabilitySummary.schema.RetrieveTaxLiabilitySummarySchema
 

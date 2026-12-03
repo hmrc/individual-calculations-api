@@ -18,7 +18,7 @@ package v9.retrieveTaxLiabilitySummary.def1.model.response.taxCalculation.income
 
 import play.api.libs.functional.syntax.*
 import play.api.libs.json.*
-import v9.retrieveTaxLiabilitySummary.model.response.JsonUtils
+import utils.JsonUtils
 
 case class IncomeReceived(employments: Option[Employments],
                           shareSchemes: Option[BigDecimal],

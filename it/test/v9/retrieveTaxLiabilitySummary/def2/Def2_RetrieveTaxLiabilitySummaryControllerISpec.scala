@@ -16,12 +16,142 @@
 
 package v9.retrieveTaxLiabilitySummary.def2
 
-import play.api.libs.json.JsValue
-import v9.retrieveTaxLiabilitySummary.RetrieveTaxLiabilitySummaryControllerISpecBase
-import v9.retrieveTaxLiabilitySummary.RetrieveTaxLiabilitySummaryFixtures.{def2DownstreamJson, def2MtdJson}
+import api.models.domain.TaxYear
+import api.models.errors.*
+import api.services.{AuthStub, DownstreamStub, MtdIdLookupStub}
+import api.support.IntegrationBaseSpec
+import com.github.tomakehurst.wiremock.stubbing.StubMapping
+import play.api.http.HeaderNames.ACCEPT
+import play.api.http.Status.*
+import play.api.libs.json.Json
+import play.api.libs.ws.{WSRequest, WSResponse}
+import play.api.test.Helpers.AUTHORIZATION
+import v9.retrieveTaxLiabilitySummary.def2.Def2_RetrieveTaxLiabilitySummaryFixtures.{def2DownstreamJson, def2MtdJson}
 
-class Def2_RetrieveTaxLiabilitySummaryControllerISpec extends RetrieveTaxLiabilitySummaryControllerISpecBase {
-  override def exampleTaxYear: String      = "2027-28"
-  override def downstreamResponse: JsValue = def2DownstreamJson
-  override def mtdResponse: JsValue        = def2MtdJson
+class Def2_RetrieveTaxLiabilitySummaryControllerISpec extends IntegrationBaseSpec {
+
+  "Calling the 'Retrieve Tax Liability Summary' endpoint" should {
+    "return a 200 status code" when {
+      "a valid request is made" in new Test {
+        override def setupStubs(): StubMapping = {
+          MtdIdLookupStub.ninoFound(nino)
+          AuthStub.authorised()
+
+          DownstreamStub.onSuccess(DownstreamStub.GET, downstreamUri, OK, def2DownstreamJson)
+        }
+
+        val response: WSResponse = await(request().get())
+        response.status shouldBe OK
+        response.json shouldBe def2MtdJson
+        response.header("Content-Type") shouldBe Some("application/json")
+        response.header("X-CorrelationId").nonEmpty shouldBe true
+      }
+    }
+
+    "return error according to spec" when {
+      "validation error" when {
+        def validationErrorTest(requestNino: String,
+                                requestTaxYear: String,
+                                requestCalculationId: String,
+                                expectedStatus: Int,
+                                expectedBody: MtdError): Unit =
+          s"validation fails with ${expectedBody.code} error" in new Test {
+            override val nino: String          = requestNino
+            override val taxYear: String       = requestTaxYear
+            override val calculationId: String = requestCalculationId
+
+            override def setupStubs(): StubMapping = {
+              MtdIdLookupStub.ninoFound(nino)
+              AuthStub.authorised()
+            }
+
+            val response: WSResponse = await(request().get())
+            response.status shouldBe expectedStatus
+            response.json shouldBe Json.toJson(expectedBody)
+            response.header("Content-Type") shouldBe Some("application/json")
+          }
+
+        val validCalculationId = "f2fb30e5-4ab6-4a29-b3c1-c7264259ff1c"
+
+        val input = List(
+          ("AA1123A", "2027-28", validCalculationId, BAD_REQUEST, NinoFormatError),
+          ("AA123456A", "2026", validCalculationId, BAD_REQUEST, TaxYearFormatError),
+          ("AA123456A", "2026-28", validCalculationId, BAD_REQUEST, RuleTaxYearRangeInvalidError),
+          ("AA123456A", "2025-26", validCalculationId, BAD_REQUEST, RuleTaxYearNotSupportedError),
+          ("AA123456A", "2027-28", "not-a-calc-id", BAD_REQUEST, CalculationIdFormatError)
+        )
+
+        input.foreach(validationErrorTest.tupled)
+      }
+
+      "downstream service error" when {
+        def serviceErrorTest(downstreamStatus: Int, downstreamCode: String, expectedStatus: Int, expectedBody: MtdError): Unit =
+          s"downstream returns a code $downstreamCode error and status $downstreamStatus" in new Test {
+            override def setupStubs(): StubMapping = {
+              MtdIdLookupStub.ninoFound(nino)
+              AuthStub.authorised()
+
+              DownstreamStub.onError(DownstreamStub.GET, downstreamUri, downstreamStatus, errorBody(downstreamCode))
+            }
+
+            val response: WSResponse = await(request().get())
+            response.status shouldBe expectedStatus
+            response.json shouldBe Json.toJson(expectedBody)
+            response.header("Content-Type") shouldBe Some("application/json")
+          }
+
+        val errors = List(
+          (BAD_REQUEST, "INVALID_TAXABLE_ENTITY_ID", BAD_REQUEST, NinoFormatError),
+          (BAD_REQUEST, "INVALID_TAX_YEAR", BAD_REQUEST, TaxYearFormatError),
+          (BAD_REQUEST, "INVALID_CALCULATION_ID", BAD_REQUEST, CalculationIdFormatError),
+          (BAD_REQUEST, "INVALID_CORRELATION_ID", INTERNAL_SERVER_ERROR, InternalError),
+          (NOT_FOUND, "NOT_FOUND", NOT_FOUND, NotFoundError),
+          (UNPROCESSABLE_ENTITY, "CALCULATION_TYPE_NOT_SUPPORTED", BAD_REQUEST, RuleCalculationTypeNotSupportedError),
+          (UNPROCESSABLE_ENTITY, "UNSUPPORTED_DATA", BAD_REQUEST, RuleTaxYearNotSupportedError.dateRangeMsg),
+          (UNPROCESSABLE_ENTITY, "TAX_YEAR_NOT_SUPPORTED", BAD_REQUEST, RuleTaxYearNotSupportedError)
+        )
+
+        errors.foreach(serviceErrorTest.tupled)
+      }
+    }
+  }
+
+  private trait Test {
+    val nino: String          = "AA123456A"
+    val taxYear: String       = "2027-28"
+    val calculationId: String = "f2fb30e5-4ab6-4a29-b3c1-c7264259ff1c"
+
+    def downstreamUri: String =
+      s"/itsa/income-tax/v1/${TaxYear.fromMtd(taxYear).asTysDownstream}/tax-liability-summary/$nino/$calculationId"
+
+    def setupStubs(): StubMapping
+
+    def request(): WSRequest = {
+      AuthStub.resetAll()
+      setupStubs()
+
+      buildRequest(s"/$nino/self-assessment/$taxYear/$calculationId/tax-liability-summary")
+        .withHttpHeaders(
+          (ACCEPT, "application/vnd.hmrc.9.0+json"),
+          (AUTHORIZATION, "******")
+        )
+    }
+
+    def errorBody(code: String): String =
+      s"""
+         |{
+         |  "origin": "HIP",
+         |  "response": {
+         |    "failures": [
+         |      {
+         |        "type": "$code",
+         |        "reason": "downstream message"
+         |      }
+         |    ]
+         |  }
+         |}
+       """.stripMargin
+
+  }
+
 }

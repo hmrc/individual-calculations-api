@@ -16,10 +16,15 @@
 
 package v9.retrieveTaxLiabilitySummary.def1.model.response.taxCalculation.incomeTax
 
+import api.models.utils.JsonErrorValidators
 import api.utils.UnitSpec
 import play.api.libs.json.Json
 
-class TaxBandSpec extends UnitSpec {
+class TaxBandSpec extends UnitSpec with JsonErrorValidators {
+
+  "TaxBand mandatory fields" when {
+    testMandatoryJsonFields[TaxBand](Json.obj("name" -> "BRT", "rate" -> 20, "income" -> 100, "taxAmount" -> 20))
+  }
 
   "TaxBand" must {
     "map a downstream tax-band code to the public representation" in {

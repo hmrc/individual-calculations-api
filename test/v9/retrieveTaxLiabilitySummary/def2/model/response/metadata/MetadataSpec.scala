@@ -19,7 +19,7 @@ package v9.retrieveTaxLiabilitySummary.def2.model.response.metadata
 import api.utils.UnitSpec
 import api.models.utils.JsonErrorValidators
 import play.api.libs.json.Json
-import v9.retrieveTaxLiabilitySummary.RetrieveTaxLiabilitySummaryFixtures.def2DownstreamJson
+import v9.retrieveTaxLiabilitySummary.def2.Def2_RetrieveTaxLiabilitySummaryFixtures.def2DownstreamJson
 
 class MetadataSpec extends UnitSpec with JsonErrorValidators {
 

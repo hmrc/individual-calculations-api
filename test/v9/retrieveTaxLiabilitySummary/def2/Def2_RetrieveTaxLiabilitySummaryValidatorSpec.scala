@@ -16,15 +16,38 @@
 
 package v9.retrieveTaxLiabilitySummary.def2
 
-import api.models.domain.TaxYear
-import v9.retrieveTaxLiabilitySummary.RetrieveTaxLiabilitySummaryValidatorSpecBase
+import api.models.domain.{CalculationId, Nino, TaxYear}
+import api.models.errors.{CalculationIdFormatError, NinoFormatError}
+import api.utils.UnitSpec
+import cats.data.Validated.{Invalid, Valid}
+import v9.retrieveTaxLiabilitySummary.model.request.RetrieveTaxLiabilitySummaryRequestData
 import v9.retrieveTaxLiabilitySummary.schema.RetrieveTaxLiabilitySummarySchema
 
-class Def2_RetrieveTaxLiabilitySummaryValidatorSpec extends RetrieveTaxLiabilitySummaryValidatorSpecBase {
-  override def taxYear: TaxYear                          = TaxYear.fromMtd("2027-28")
-  override def schema: RetrieveTaxLiabilitySummarySchema = RetrieveTaxLiabilitySummarySchema.Def2
+class Def2_RetrieveTaxLiabilitySummaryValidatorSpec extends UnitSpec {
+  private val nino          = "ZG903729C"
+  private val calculationId = "f2fb30e5-4ab6-4a29-b3c1-c7264259ff1c"
+  private val taxYear       = TaxYear.fromMtd("2027-28")
 
-  override def validator(nino: String, taxYear: TaxYear, calculationId: String): Def2_RetrieveTaxLiabilitySummaryValidator =
+  private def validator(nino: String, taxYear: TaxYear, calculationId: String): Def2_RetrieveTaxLiabilitySummaryValidator =
     new Def2_RetrieveTaxLiabilitySummaryValidator(nino, taxYear, calculationId)
+
+  "validator" should {
+    "produce the parsed request" in {
+      validator(nino, taxYear, calculationId).validate.shouldBe(
+        Valid(RetrieveTaxLiabilitySummaryRequestData(Nino(nino), taxYear, CalculationId(calculationId), RetrieveTaxLiabilitySummarySchema.Def2)))
+    }
+
+    "reject an invalid NINO" in {
+      validator("invalid", taxYear, calculationId).validate.shouldBe(Invalid(List(NinoFormatError)))
+    }
+
+    "reject an invalid calculation ID" in {
+      validator(nino, taxYear, "invalid").validate.shouldBe(Invalid(List(CalculationIdFormatError)))
+    }
+
+    "accumulate NINO and calculation ID errors" in {
+      validator("invalid", taxYear, "invalid").validate.shouldBe(Invalid(List(NinoFormatError, CalculationIdFormatError)))
+    }
+  }
 
 }

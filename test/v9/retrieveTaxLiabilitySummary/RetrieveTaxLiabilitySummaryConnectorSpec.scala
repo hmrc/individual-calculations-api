@@ -21,7 +21,7 @@ import api.models.domain.{CalculationId, Nino, TaxYear}
 import api.models.errors.{DownstreamErrorCode, DownstreamErrors}
 import api.models.outcomes.ResponseWrapper
 import uk.gov.hmrc.http.StringContextOps
-import v9.retrieveTaxLiabilitySummary.RetrieveTaxLiabilitySummaryFixtures.def1Model
+import v9.retrieveTaxLiabilitySummary.def1.Def1_RetrieveTaxLiabilitySummaryFixtures.def1Model
 import v9.retrieveTaxLiabilitySummary.model.request.RetrieveTaxLiabilitySummaryRequestData
 import v9.retrieveTaxLiabilitySummary.model.response.RetrieveTaxLiabilitySummaryResponse
 import v9.retrieveTaxLiabilitySummary.schema.RetrieveTaxLiabilitySummarySchema

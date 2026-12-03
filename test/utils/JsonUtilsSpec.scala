@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package v9.retrieveTaxLiabilitySummary.model.response
+package utils
 
 import api.utils.UnitSpec
 import play.api.libs.json.*

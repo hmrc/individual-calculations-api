@@ -18,7 +18,7 @@ package v9.retrieveTaxLiabilitySummary.def2.model.response.taxCalculation.income
 
 import play.api.libs.functional.syntax.*
 import play.api.libs.json.*
-import v9.retrieveTaxLiabilitySummary.model.response.JsonUtils
+import utils.JsonUtils
 
 case class IncomeTax(basicRateLimitExtension: Option[BasicRateLimitExtension],
                      payPensionsAndProfit: Option[TaxBands],

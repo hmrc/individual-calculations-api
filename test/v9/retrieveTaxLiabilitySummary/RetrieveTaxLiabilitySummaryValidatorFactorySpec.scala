@@ -16,6 +16,7 @@
 
 package v9.retrieveTaxLiabilitySummary
 
+import api.controllers.validators.AlwaysErrorsValidator
 import api.utils.UnitSpec
 import v9.retrieveTaxLiabilitySummary.def1.Def1_RetrieveTaxLiabilitySummaryValidator
 import v9.retrieveTaxLiabilitySummary.def2.Def2_RetrieveTaxLiabilitySummaryValidator
@@ -33,6 +34,10 @@ class RetrieveTaxLiabilitySummaryValidatorFactorySpec extends UnitSpec {
 
     "select the Def2 validator for 2027-28" in {
       factory.validator(nino, "2027-28", calculationId).shouldBe(a[Def2_RetrieveTaxLiabilitySummaryValidator])
+    }
+
+    "return an AlwaysErrorsValidator for 2025-26" in {
+      factory.validator(nino, "2025-26", calculationId).shouldBe(an[AlwaysErrorsValidator])
     }
   }
 

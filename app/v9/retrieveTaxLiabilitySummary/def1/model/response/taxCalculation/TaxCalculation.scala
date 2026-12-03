@@ -17,7 +17,7 @@
 package v9.retrieveTaxLiabilitySummary.def1.model.response.taxCalculation
 
 import play.api.libs.json.*
-import v9.retrieveTaxLiabilitySummary.model.response.JsonUtils
+import utils.JsonUtils
 import v9.retrieveTaxLiabilitySummary.def1.model.response.taxCalculation.allowancesAndDeductions.AllowancesAndDeductions
 import v9.retrieveTaxLiabilitySummary.def1.model.response.taxCalculation.annuityAndRoyaltyPayments.AnnuityAndRoyaltyPayments
 import v9.retrieveTaxLiabilitySummary.def1.model.response.taxCalculation.capitalGainsTax.CapitalGainsTax

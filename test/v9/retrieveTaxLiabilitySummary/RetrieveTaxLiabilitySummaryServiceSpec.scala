@@ -20,7 +20,7 @@ import api.models.domain.{CalculationId, Nino, TaxYear}
 import api.models.errors.*
 import api.models.outcomes.ResponseWrapper
 import api.services.ServiceSpec
-import v9.retrieveTaxLiabilitySummary.RetrieveTaxLiabilitySummaryFixtures.def1Model
+import v9.retrieveTaxLiabilitySummary.def1.Def1_RetrieveTaxLiabilitySummaryFixtures.def1Model
 import v9.retrieveTaxLiabilitySummary.model.request.RetrieveTaxLiabilitySummaryRequestData
 import v9.retrieveTaxLiabilitySummary.model.response.Def1_RetrieveTaxLiabilitySummaryResponse
 import v9.retrieveTaxLiabilitySummary.schema.RetrieveTaxLiabilitySummarySchema

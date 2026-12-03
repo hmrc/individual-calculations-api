@@ -16,12 +16,17 @@
 
 package v9.retrieveTaxLiabilitySummary.def1.model.response.taxCalculation.annuityAndRoyaltyPayments
 
+import api.models.utils.JsonErrorValidators
 import api.utils.UnitSpec
 import play.api.libs.json.Json
 
-class AnnuityAndRoyaltyPaymentsSpec extends UnitSpec {
+class AnnuityAndRoyaltyPaymentsSpec extends UnitSpec with JsonErrorValidators {
   private val model = AnnuityAndRoyaltyPayments(100, 20, 20)
   private val json  = Json.obj("amount" -> 100, "rate" -> 20, "taxDueOnAnnuityAndRoyaltyPayments" -> 20)
+
+  "AnnuityAndRoyaltyPayments mandatory fields" when {
+    testMandatoryJsonFields[AnnuityAndRoyaltyPayments](json)
+  }
 
   "AnnuityAndRoyaltyPayments" must {
     "read from downstream JSON" in {

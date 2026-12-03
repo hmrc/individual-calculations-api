@@ -16,10 +16,15 @@
 
 package v9.retrieveTaxLiabilitySummary.def1.model.response.taxCalculation.studentLoanRepayments
 
+import api.models.utils.JsonErrorValidators
 import api.utils.UnitSpec
 import play.api.libs.json.*
 
-class StudentLoanRepaymentSpec extends UnitSpec {
+class StudentLoanRepaymentSpec extends UnitSpec with JsonErrorValidators {
+
+  "StudentLoanRepayment mandatory fields" when {
+    testMandatoryJsonFields[StudentLoanRepayment](Json.obj("planType" -> "01", "amount" -> 100))
+  }
 
   "StudentLoanRepayment" must {
     val expectedNames = Map("01" -> "plan1", "02" -> "plan2", "03" -> "postgraduate", "04" -> "plan4", "05" -> "plan5")

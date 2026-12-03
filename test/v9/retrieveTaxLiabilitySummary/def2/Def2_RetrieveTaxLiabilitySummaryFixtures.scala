@@ -14,28 +14,102 @@
  * limitations under the License.
  */
 
-package v9.retrieveTaxLiabilitySummary.def1
+package v9.retrieveTaxLiabilitySummary.def2
 
 import api.models.domain.{TaxYear, Timestamp}
-import v9.retrieveTaxLiabilitySummary.def1.model.response.messages.{Message, Messages}
-import v9.retrieveTaxLiabilitySummary.def1.model.response.metadata.{CalculationReason, CalculationType, Metadata, TaxRegime}
-import v9.retrieveTaxLiabilitySummary.def1.model.response.taxCalculation.TaxCalculation
-import v9.retrieveTaxLiabilitySummary.def1.model.response.taxCalculation.allowancesAndDeductions.AllowancesAndDeductions
-import v9.retrieveTaxLiabilitySummary.def1.model.response.taxCalculation.annuityAndRoyaltyPayments.AnnuityAndRoyaltyPayments
-import v9.retrieveTaxLiabilitySummary.def1.model.response.taxCalculation.capitalGainsTax.CapitalGainsTax
-import v9.retrieveTaxLiabilitySummary.def1.model.response.taxCalculation.incomeReceived.IncomeReceived
-import v9.retrieveTaxLiabilitySummary.def1.model.response.taxCalculation.incomeTax.*
-import v9.retrieveTaxLiabilitySummary.def1.model.response.taxCalculation.nics.{Class2Nics, Nics}
-import v9.retrieveTaxLiabilitySummary.def1.model.response.taxCalculation.studentLoanRepayments.{PlanType, StudentLoanRepayment}
-import v9.retrieveTaxLiabilitySummary.def1.model.response.taxCalculation.taxAndNicsCharged.TaxAndNicsCharged
-import v9.retrieveTaxLiabilitySummary.def1.model.response.taxCalculation.taxDeducted.TaxDeducted
-import v9.retrieveTaxLiabilitySummary.model.response.Def1_RetrieveTaxLiabilitySummaryResponse
+import play.api.libs.json.*
+import v9.retrieveTaxLiabilitySummary.def2.model.response.messages.{Message, Messages}
+import v9.retrieveTaxLiabilitySummary.def2.model.response.metadata.{CalculationReason, CalculationType, Metadata, TaxRegime}
+import v9.retrieveTaxLiabilitySummary.def2.model.response.taxCalculation.TaxCalculation
+import v9.retrieveTaxLiabilitySummary.def2.model.response.taxCalculation.allowancesAndDeductions.AllowancesAndDeductions
+import v9.retrieveTaxLiabilitySummary.def2.model.response.taxCalculation.annuityAndRoyaltyPayments.AnnuityAndRoyaltyPayments
+import v9.retrieveTaxLiabilitySummary.def2.model.response.taxCalculation.capitalGainsTax.CapitalGainsTax
+import v9.retrieveTaxLiabilitySummary.def2.model.response.taxCalculation.incomeReceived.IncomeReceived
+import v9.retrieveTaxLiabilitySummary.def2.model.response.taxCalculation.incomeTax.*
+import v9.retrieveTaxLiabilitySummary.def2.model.response.taxCalculation.nics.{Class2Nics, Nics}
+import v9.retrieveTaxLiabilitySummary.def2.model.response.taxCalculation.studentLoanRepayments.{PlanType, StudentLoanRepayment}
+import v9.retrieveTaxLiabilitySummary.def2.model.response.taxCalculation.taxAndNicsCharged.TaxAndNicsCharged
+import v9.retrieveTaxLiabilitySummary.def2.model.response.taxCalculation.taxDeducted.TaxDeducted
+import v9.retrieveTaxLiabilitySummary.model.response.Def2_RetrieveTaxLiabilitySummaryResponse
 
-object Def1ModelFixture {
+object Def2_RetrieveTaxLiabilitySummaryFixtures {
+
+  val def2DownstreamJson: JsValue = Json.parse("""{
+    |  "metadata": {
+    |    "calculationId": "f2fb30e5-4ab6-4a29-b3c1-c7264259ff1c",
+    |    "taxYear": 2028,
+    |    "calculationReason": "customerRequest",
+    |    "calculationTimestamp": "2027-05-14T09:35:15.094Z",
+    |    "calculationType": "IF",
+    |    "taxRegime": "UK",
+    |    "uniqueTaxpayerReference": "1234567890"
+    |  },
+    |  "data": {
+    |    "selfEmploymentProfit": 4000,
+    |    "totalIncomeReceived": 17000,
+    |    "totalAllowancesAndDeductions": 12570,
+    |    "totalTaxableIncomeDue": 4430,
+    |    "payPensionsProfit": {"taxBands": [{"name": "BRT", "rate": 20, "income": 4430, "taxAmount": 886}]},
+    |    "property": {"taxBands": [{"name": "HRT", "rate": 40, "income": 100, "taxAmount": 40}]},
+    |    "totalChargedTaxableIncome": 4430,
+    |    "incomeTaxDueAfterAllowancesAndReliefs": 886,
+    |    "deficiencyRelief": 10,
+    |    "winterFuelPayments": 300,
+    |    "nics": {"totalClass2AndClass4NicsDue": 50, "class2Nics": {"totalClass2NicsDue": 50}},
+    |    "studentLoanRepayments": [{"planType": "01", "amount": 25.5}],
+    |    "annuityAndRoyaltyPayments": {"amount": 100, "rate": 20, "taxDueOnAnnuityAndRoyaltyPayments": 20},
+    |    "incomeTaxAndClass2NicsCharged": 936,
+    |    "specialWithholdingTaxOrUkTaxPaid": 15,
+    |    "incomeTaxOverPaid": 1,
+    |    "incomeTaxAndNics2AndCgtDue": 2,
+    |    "capitalGainsTax": 5,
+    |    "taxOverpaid": 3,
+    |    "totalTaxAndNationalInsuranceContributionsDue": 4,
+    |    "totalTaxDue": 6
+    |  },
+    |  "messages": {"info": [{"id": "C22202", "text": "Some message"}]}
+    |}""".stripMargin)
+
+  val def2MtdJson: JsValue = Json.parse("""{
+    |  "metadata": {
+    |    "calculationId": "f2fb30e5-4ab6-4a29-b3c1-c7264259ff1c",
+    |    "taxYear": "2027-28",
+    |    "calculationReason": "customer-request",
+    |    "calculationTimestamp": "2027-05-14T09:35:15.094Z",
+    |    "calculationType": "intent-to-finalise",
+    |    "taxRegime": "uk",
+    |    "uniqueTaxpayerReference": "1234567890"
+    |  },
+    |  "taxCalculation": {
+    |    "incomeReceived": {"profitFromSelfEmployment": 4000, "totalIncomeReceived": 17000},
+    |    "allowancesAndDeductions": {"totalAllowancesAndDeductions": 12570},
+    |    "totalTaxableIncomeDue": 4430,
+    |    "incomeTax": {
+    |      "payPensionsAndProfit": {"taxBands": [{"name": "basic-rate", "rate": 20, "income": 4430, "taxAmount": 886}]},
+    |      "property": {"taxBands": [{"name": "higher-rate", "rate": 40, "income": 100, "taxAmount": 40}]},
+    |      "totalChargedTaxableIncome": 4430,
+    |      "incomeTaxDueAfterAllowancesAndReliefs": 886,
+    |      "taxReductions": {"deficiencyRelief": 10},
+    |      "taxChargesAndAdjustments": {"winterFuelPaymentCharge": 300}
+    |    },
+    |    "nics": {"totalClass2AndClass4NicsDue": 50, "class2Nics": {"totalClass2NicsDue": 50}},
+    |    "studentLoanRepayments": [{"planType": "plan1", "amount": 25.5}],
+    |    "annuityAndRoyaltyPayments": {"amount": 100, "rate": 20, "taxDueOnAnnuityAndRoyaltyPayments": 20},
+    |    "taxAndNicsCharged": {"incomeTaxAndClass2NicsDue": 936},
+    |    "taxDeducted": {"foreignIncome": 15},
+    |    "incomeTaxOverpaid": 1,
+    |    "capitalGainsTax": {"cgtAmount": 5},
+    |    "incomeTaxCgtAndClass2NicsDue": 2,
+    |    "totalTaxOverpaid": 3,
+    |    "totalTaxAndNicsDue": 4,
+    |    "totalTaxDue": 6
+    |  },
+    |  "messages": {"info": [{"id": "C22202", "text": "Some message"}]}
+    |}""".stripMargin)
 
   private val metadata = Metadata(
     calculationId = "f2fb30e5-4ab6-4a29-b3c1-c7264259ff1c",
-    taxYear = TaxYear.fromMtd("2026-27"),
+    taxYear = TaxYear.fromMtd("2027-28"),
     calculationReason = CalculationReason.`customer-request`,
     calculationTimestamp = Timestamp("2027-05-14T09:35:15.094Z"),
     calculationType = CalculationType.`intent-to-finalise`,
@@ -84,6 +158,7 @@ object Def1ModelFixture {
   private val incomeTax = IncomeTax(
     basicRateLimitExtension = None,
     payPensionsAndProfit = Some(TaxBands(Seq(TaxBand(TaxBandName.`basic-rate`, 20, 4430, 886)))),
+    property = Some(TaxBands(Seq(TaxBand(TaxBandName.`higher-rate`, 40, 100, 40)))),
     savingsInterestFromBanksBuildingSocietiesAndSecurities = None,
     dividendsFromCompanies = None,
     redundancyLumpSumsAndCompensation = None,
@@ -179,7 +254,7 @@ object Def1ModelFixture {
 
   private val messages = Some(Messages(Some(Seq(Message("C22202", "Some message")))))
 
-  val def1Model: Def1_RetrieveTaxLiabilitySummaryResponse =
-    Def1_RetrieveTaxLiabilitySummaryResponse(metadata, Some(taxCalculation), messages)
+  val def2Model: Def2_RetrieveTaxLiabilitySummaryResponse =
+    Def2_RetrieveTaxLiabilitySummaryResponse(metadata, Some(taxCalculation), messages)
 
 }

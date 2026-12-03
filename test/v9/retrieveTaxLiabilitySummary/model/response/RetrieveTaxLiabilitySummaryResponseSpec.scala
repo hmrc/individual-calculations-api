@@ -18,7 +18,8 @@ package v9.retrieveTaxLiabilitySummary.model.response
 
 import api.utils.UnitSpec
 import play.api.libs.json.*
-import v9.retrieveTaxLiabilitySummary.RetrieveTaxLiabilitySummaryFixtures.*
+import v9.retrieveTaxLiabilitySummary.def1.Def1_RetrieveTaxLiabilitySummaryFixtures.*
+import v9.retrieveTaxLiabilitySummary.def2.Def2_RetrieveTaxLiabilitySummaryFixtures.*
 
 class RetrieveTaxLiabilitySummaryResponseSpec extends UnitSpec {
 

@@ -14,20 +14,16 @@
  * limitations under the License.
  */
 
-package v9.retrieveTaxLiabilitySummary.model.response
+package v9.retrieveTaxLiabilitySummary.def2.model.response.taxCalculation.incomeTax
 
-import play.api.libs.json.Reads
+import api.models.utils.JsonErrorValidators
+import api.utils.UnitSpec
+import play.api.libs.json.Json
 
-trait JsonUtils {
+class StatePensionLumpSumSpec extends UnitSpec with JsonErrorValidators {
 
-  implicit class OptReadsOps[A](reads: Reads[Option[A]]) {
-
-    def mapEmptyModelToNone(empty: A): Reads[Option[A]] =
-      reads.map {
-        case Some(model) if model == empty => None
-        case other                         => other
-      }
-
+  "StatePensionLumpSum mandatory fields" when {
+    testMandatoryJsonFields[StatePensionLumpSum](Json.obj("amount" -> 100, "rate" -> 20, "statePensionLumpSumCharges" -> 20))
   }
 
 }
