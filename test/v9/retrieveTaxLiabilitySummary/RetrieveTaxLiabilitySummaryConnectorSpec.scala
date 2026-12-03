@@ -24,6 +24,7 @@ import uk.gov.hmrc.http.StringContextOps
 import v9.retrieveTaxLiabilitySummary.RetrieveTaxLiabilitySummaryFixtures.def1Model
 import v9.retrieveTaxLiabilitySummary.model.request.RetrieveTaxLiabilitySummaryRequestData
 import v9.retrieveTaxLiabilitySummary.model.response.RetrieveTaxLiabilitySummaryResponse
+import v9.retrieveTaxLiabilitySummary.schema.RetrieveTaxLiabilitySummarySchema
 
 import scala.concurrent.Future
 
@@ -33,7 +34,11 @@ class RetrieveTaxLiabilitySummaryConnectorSpec extends ConnectorSpec {
   private val calculationId = "f2fb30e5-4ab6-4a29-b3c1-c7264259ff1c"
 
   private val request: RetrieveTaxLiabilitySummaryRequestData =
-    RetrieveTaxLiabilitySummaryRequestData(Nino(nino), TaxYear.fromMtd("2026-27"), CalculationId(calculationId))
+    RetrieveTaxLiabilitySummaryRequestData(
+      Nino(nino),
+      TaxYear.fromMtd("2026-27"),
+      CalculationId(calculationId),
+      RetrieveTaxLiabilitySummarySchema.Def1)
 
   "RetrieveTaxLiabilitySummaryConnector" should {
     "return a success response" when {

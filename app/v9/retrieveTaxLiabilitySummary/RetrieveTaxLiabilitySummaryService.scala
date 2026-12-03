@@ -42,7 +42,7 @@ class RetrieveTaxLiabilitySummaryService @Inject() (connector: RetrieveTaxLiabil
     "UNMATCHED_STUB_ERROR"           -> RuleIncorrectGovTestScenarioError,
     "NOT_FOUND"                      -> NotFoundError,
     "CALCULATION_TYPE_NOT_SUPPORTED" -> RuleCalculationTypeNotSupportedError,
-    "UNSUPPORTED_DATA"               -> RuleTaxYearNotSupportedError,
+    "UNSUPPORTED_DATA"               -> RuleTaxYearNotSupportedError.dateRangeMsg,
     "TAX_YEAR_NOT_SUPPORTED"         -> RuleTaxYearNotSupportedError
   )
 

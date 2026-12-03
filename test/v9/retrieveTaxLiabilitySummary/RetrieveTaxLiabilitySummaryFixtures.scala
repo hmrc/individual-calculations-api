@@ -16,20 +16,20 @@
 
 package v9.retrieveTaxLiabilitySummary
 
-import api.models.domain.TaxYear
+import api.models.domain.{TaxYear, Timestamp}
 import play.api.libs.json.*
-import v9.retrieveTaxLiabilitySummary.model.response.messages.{Message, Messages}
-import v9.retrieveTaxLiabilitySummary.model.response.metadata.{CalculationReason, CalculationType, Metadata, TaxRegime}
-import v9.retrieveTaxLiabilitySummary.model.response.taxCalculation.TaxCalculation
-import v9.retrieveTaxLiabilitySummary.model.response.taxCalculation.allowancesAndDeductions.AllowancesAndDeductions
-import v9.retrieveTaxLiabilitySummary.model.response.taxCalculation.annuityAndRoyaltyPayments.AnnuityAndRoyaltyPayments
-import v9.retrieveTaxLiabilitySummary.model.response.taxCalculation.capitalGainsTax.CapitalGainsTax
-import v9.retrieveTaxLiabilitySummary.model.response.taxCalculation.incomeReceived.IncomeReceived
-import v9.retrieveTaxLiabilitySummary.model.response.taxCalculation.incomeTax.*
-import v9.retrieveTaxLiabilitySummary.model.response.taxCalculation.nics.{Class2Nics, Nics}
-import v9.retrieveTaxLiabilitySummary.model.response.taxCalculation.studentLoanRepayments.{PlanType, StudentLoanRepayment}
-import v9.retrieveTaxLiabilitySummary.model.response.taxCalculation.taxAndNicsCharged.TaxAndNicsCharged
-import v9.retrieveTaxLiabilitySummary.model.response.taxCalculation.taxDeducted.TaxDeducted
+import v9.retrieveTaxLiabilitySummary.def2.model.response.messages.{Message, Messages}
+import v9.retrieveTaxLiabilitySummary.def2.model.response.metadata.{CalculationReason, CalculationType, Metadata, TaxRegime}
+import v9.retrieveTaxLiabilitySummary.def2.model.response.taxCalculation.TaxCalculation
+import v9.retrieveTaxLiabilitySummary.def2.model.response.taxCalculation.allowancesAndDeductions.AllowancesAndDeductions
+import v9.retrieveTaxLiabilitySummary.def2.model.response.taxCalculation.annuityAndRoyaltyPayments.AnnuityAndRoyaltyPayments
+import v9.retrieveTaxLiabilitySummary.def2.model.response.taxCalculation.capitalGainsTax.CapitalGainsTax
+import v9.retrieveTaxLiabilitySummary.def2.model.response.taxCalculation.incomeReceived.IncomeReceived
+import v9.retrieveTaxLiabilitySummary.def2.model.response.taxCalculation.incomeTax.*
+import v9.retrieveTaxLiabilitySummary.def2.model.response.taxCalculation.nics.{Class2Nics, Nics}
+import v9.retrieveTaxLiabilitySummary.def2.model.response.taxCalculation.studentLoanRepayments.{PlanType, StudentLoanRepayment}
+import v9.retrieveTaxLiabilitySummary.def2.model.response.taxCalculation.taxAndNicsCharged.TaxAndNicsCharged
+import v9.retrieveTaxLiabilitySummary.def2.model.response.taxCalculation.taxDeducted.TaxDeducted
 import v9.retrieveTaxLiabilitySummary.model.response.{Def1_RetrieveTaxLiabilitySummaryResponse, Def2_RetrieveTaxLiabilitySummaryResponse}
 
 object RetrieveTaxLiabilitySummaryFixtures {
@@ -107,6 +107,7 @@ object RetrieveTaxLiabilitySummaryFixtures {
     |  "messages": {"info": [{"id": "C22202", "text": "Some message"}]}
     |}""".stripMargin)
 
+  val def1DownstreamJson: JsValue = downstreamJson.transform((__ \ "data" \ "property").json.prune).get
   val def2DownstreamJson: JsValue = downstreamJson.transform((__ \ "metadata" \ "taxYear").json.update(__.read[JsValue].map(_ => JsNumber(2028)))).get
   val def2MtdJson: JsValue        = mtdJson.transform((__ \ "metadata" \ "taxYear").json.update(__.read[JsValue].map(_ => JsString("2027-28")))).get
   val def1MtdJson: JsValue        = mtdJson.transform((__ \ "taxCalculation" \ "incomeTax" \ "property").json.prune).get
@@ -115,7 +116,7 @@ object RetrieveTaxLiabilitySummaryFixtures {
     calculationId = "f2fb30e5-4ab6-4a29-b3c1-c7264259ff1c",
     taxYear = TaxYear.fromMtd("2026-27"),
     calculationReason = CalculationReason.`customer-request`,
-    calculationTimestamp = "2027-05-14T09:35:15.094Z",
+    calculationTimestamp = Timestamp("2027-05-14T09:35:15.094Z"),
     calculationType = CalculationType.`intent-to-finalise`,
     taxRegime = TaxRegime.uk,
     uniqueTaxpayerReference = "1234567890"
@@ -259,7 +260,7 @@ object RetrieveTaxLiabilitySummaryFixtures {
   private val messages = Some(Messages(Some(Seq(Message("C22202", "Some message")))))
 
   val def1Model: Def1_RetrieveTaxLiabilitySummaryResponse =
-    Def1_RetrieveTaxLiabilitySummaryResponse(metadata, Some(taxCalculation.copy(incomeTax = incomeTax.copy(property = None))), messages)
+    v9.retrieveTaxLiabilitySummary.def1.Def1ModelFixture.def1Model
 
   val def2Model: Def2_RetrieveTaxLiabilitySummaryResponse =
     Def2_RetrieveTaxLiabilitySummaryResponse(metadata.copy(taxYear = TaxYear.fromMtd("2027-28")), Some(taxCalculation), messages)

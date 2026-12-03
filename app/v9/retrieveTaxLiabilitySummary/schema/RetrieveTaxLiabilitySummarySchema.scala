@@ -16,8 +16,12 @@
 
 package v9.retrieveTaxLiabilitySummary.schema
 
+import api.controllers.validators.resolvers.ResolveTaxYear
 import api.models.domain.TaxYear
+import api.models.errors.{MtdError, RuleTaxYearNotSupportedError}
 import api.schema.DownstreamReadable
+import cats.data.Validated
+import cats.data.Validated.{Invalid, Valid}
 import play.api.libs.json.Reads
 import v9.retrieveTaxLiabilitySummary.model.response.*
 
@@ -37,7 +41,12 @@ object RetrieveTaxLiabilitySummarySchema {
     val connectorReads: Reads[DownstreamResp] = Def2_RetrieveTaxLiabilitySummaryResponse.reads
   }
 
-  def schemaFor(taxYear: TaxYear): RetrieveTaxLiabilitySummarySchema =
-    if (taxYear <= TaxYear.starting(2026)) Def1 else Def2
+  def schemaFor(taxYear: String): Validated[Seq[MtdError], (TaxYear, RetrieveTaxLiabilitySummarySchema)] =
+    ResolveTaxYear(taxYear).andThen(year => schemaFor(year).map(schema => (year, schema)))
+
+  def schemaFor(taxYear: TaxYear): Validated[Seq[MtdError], RetrieveTaxLiabilitySummarySchema] =
+    if (taxYear < TaxYear.starting(2026)) Invalid(List(RuleTaxYearNotSupportedError))
+    else if (taxYear == TaxYear.starting(2026)) Valid(Def1)
+    else Valid(Def2)
 
 }

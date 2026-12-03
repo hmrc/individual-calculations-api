@@ -23,13 +23,19 @@ import api.services.ServiceSpec
 import v9.retrieveTaxLiabilitySummary.RetrieveTaxLiabilitySummaryFixtures.def1Model
 import v9.retrieveTaxLiabilitySummary.model.request.RetrieveTaxLiabilitySummaryRequestData
 import v9.retrieveTaxLiabilitySummary.model.response.Def1_RetrieveTaxLiabilitySummaryResponse
+import v9.retrieveTaxLiabilitySummary.schema.RetrieveTaxLiabilitySummarySchema
 
 import scala.concurrent.Future
 
 class RetrieveTaxLiabilitySummaryServiceSpec extends ServiceSpec {
 
   private val request: RetrieveTaxLiabilitySummaryRequestData =
-    RetrieveTaxLiabilitySummaryRequestData(Nino("AA123456A"), TaxYear.fromMtd("2026-27"), CalculationId("f2fb30e5-4ab6-4a29-b3c1-c7264259ff1c"))
+    RetrieveTaxLiabilitySummaryRequestData(
+      Nino("AA123456A"),
+      TaxYear.fromMtd("2026-27"),
+      CalculationId("f2fb30e5-4ab6-4a29-b3c1-c7264259ff1c"),
+      RetrieveTaxLiabilitySummarySchema.Def1
+    )
 
   "RetrieveTaxLiabilitySummaryService" should {
     "return a success response" when {
@@ -60,7 +66,7 @@ class RetrieveTaxLiabilitySummaryServiceSpec extends ServiceSpec {
         "INVALID_CORRELATION_ID"         -> InternalError,
         "NOT_FOUND"                      -> NotFoundError,
         "CALCULATION_TYPE_NOT_SUPPORTED" -> RuleCalculationTypeNotSupportedError,
-        "UNSUPPORTED_DATA"               -> RuleTaxYearNotSupportedError,
+        "UNSUPPORTED_DATA"               -> RuleTaxYearNotSupportedError.dateRangeMsg,
         "TAX_YEAR_NOT_SUPPORTED"         -> RuleTaxYearNotSupportedError,
         "UNMATCHED_STUB_ERROR"           -> RuleIncorrectGovTestScenarioError
       )

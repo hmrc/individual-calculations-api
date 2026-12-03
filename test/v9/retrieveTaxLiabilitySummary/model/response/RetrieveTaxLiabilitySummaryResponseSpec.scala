@@ -55,11 +55,11 @@ class RetrieveTaxLiabilitySummaryResponseSpec extends UnitSpec {
 
   "Def1_RetrieveTaxLiabilitySummaryResponse" must {
     "map the downstream response to the MTD response without property" in {
-      Json.toJson(downstreamJson.as[Def1_RetrieveTaxLiabilitySummaryResponse]).shouldBe(def1MtdJson)
+      Json.toJson(def1DownstreamJson.as[Def1_RetrieveTaxLiabilitySummaryResponse]).shouldBe(def1MtdJson)
     }
 
     "read the expected model from downstream JSON" in {
-      downstreamJson.as[Def1_RetrieveTaxLiabilitySummaryResponse].shouldBe(def1Model)
+      def1DownstreamJson.as[Def1_RetrieveTaxLiabilitySummaryResponse].shouldBe(def1Model)
     }
 
     "write the expected MTD JSON from the model" in {

@@ -19,6 +19,7 @@ package v9.retrieveTaxLiabilitySummary.model.request
 import api.models.domain.{CalculationId, Nino, TaxYear}
 import v9.retrieveTaxLiabilitySummary.schema.RetrieveTaxLiabilitySummarySchema
 
-case class RetrieveTaxLiabilitySummaryRequestData(nino: Nino, taxYear: TaxYear, calculationId: CalculationId) {
-  val schema: RetrieveTaxLiabilitySummarySchema = RetrieveTaxLiabilitySummarySchema.schemaFor(taxYear)
-}
+case class RetrieveTaxLiabilitySummaryRequestData(nino: Nino,
+                                                  taxYear: TaxYear,
+                                                  calculationId: CalculationId,
+                                                  schema: RetrieveTaxLiabilitySummarySchema)

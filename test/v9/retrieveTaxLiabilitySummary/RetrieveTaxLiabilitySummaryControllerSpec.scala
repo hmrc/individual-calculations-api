@@ -24,6 +24,7 @@ import play.api.Configuration
 import play.api.mvc.Result
 import v9.retrieveTaxLiabilitySummary.RetrieveTaxLiabilitySummaryFixtures.{def2Model, def2MtdJson}
 import v9.retrieveTaxLiabilitySummary.model.request.RetrieveTaxLiabilitySummaryRequestData
+import v9.retrieveTaxLiabilitySummary.schema.RetrieveTaxLiabilitySummarySchema
 
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
@@ -38,7 +39,7 @@ class RetrieveTaxLiabilitySummaryControllerSpec
   private val calculationId = "f2fb30e5-4ab6-4a29-b3c1-c7264259ff1c"
 
   private val requestData: RetrieveTaxLiabilitySummaryRequestData =
-    RetrieveTaxLiabilitySummaryRequestData(parsedNino, TaxYear.fromMtd(taxYear), CalculationId(calculationId))
+    RetrieveTaxLiabilitySummaryRequestData(parsedNino, TaxYear.fromMtd(taxYear), CalculationId(calculationId), RetrieveTaxLiabilitySummarySchema.Def2)
 
   "RetrieveTaxLiabilitySummaryController" should {
     "return OK status" when {

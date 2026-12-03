@@ -16,41 +16,23 @@
 
 package v9.retrieveTaxLiabilitySummary
 
-import api.models.domain.{CalculationId, Nino, TaxYear}
-import api.models.errors.*
 import api.utils.UnitSpec
-import v9.retrieveTaxLiabilitySummary.model.request.RetrieveTaxLiabilitySummaryRequestData
+import v9.retrieveTaxLiabilitySummary.def1.Def1_RetrieveTaxLiabilitySummaryValidator
+import v9.retrieveTaxLiabilitySummary.def2.Def2_RetrieveTaxLiabilitySummaryValidator
 
 class RetrieveTaxLiabilitySummaryValidatorFactorySpec extends UnitSpec {
 
-  private implicit val correlationId: String = "1234"
-
-  private val validNino          = "ZG903729C"
-  private val validTaxYear       = "2026-27"
-  private val validCalculationId = "f2fb30e5-4ab6-4a29-b3c1-c7264259ff1c"
-
-  private val validatorFactory = new RetrieveTaxLiabilitySummaryValidatorFactory
+  private val factory       = new RetrieveTaxLiabilitySummaryValidatorFactory
+  private val nino          = "ZG903729C"
+  private val calculationId = "f2fb30e5-4ab6-4a29-b3c1-c7264259ff1c"
 
   "validator" should {
-    "return the parsed domain object when given a valid request" in {
-      validatorFactory
-        .validator(validNino, validTaxYear, validCalculationId)
-        .validateAndWrapResult()
-        .shouldBe(Right(RetrieveTaxLiabilitySummaryRequestData(Nino(validNino), TaxYear.fromMtd(validTaxYear), CalculationId(validCalculationId))))
+    "select the Def1 validator for 2026-27" in {
+      factory.validator(nino, "2026-27", calculationId).shouldBe(a[Def1_RetrieveTaxLiabilitySummaryValidator])
     }
 
-    "return NinoFormatError when given an invalid nino" in {
-      validatorFactory
-        .validator("A12344A", validTaxYear, validCalculationId)
-        .validateAndWrapResult()
-        .shouldBe(Left(ErrorWrapper(correlationId, NinoFormatError)))
-    }
-
-    "return TaxYearFormatError when given an invalid tax year" in {
-      validatorFactory
-        .validator(validNino, "2026", validCalculationId)
-        .validateAndWrapResult()
-        .shouldBe(Left(ErrorWrapper(correlationId, TaxYearFormatError)))
+    "select the Def2 validator for 2027-28" in {
+      factory.validator(nino, "2027-28", calculationId).shouldBe(a[Def2_RetrieveTaxLiabilitySummaryValidator])
     }
   }
 

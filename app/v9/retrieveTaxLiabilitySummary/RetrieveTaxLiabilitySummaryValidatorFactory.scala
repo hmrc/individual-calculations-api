@@ -17,7 +17,11 @@
 package v9.retrieveTaxLiabilitySummary
 
 import api.controllers.validators.Validator
+import cats.data.Validated.{Invalid, Valid}
+import v9.retrieveTaxLiabilitySummary.def1.Def1_RetrieveTaxLiabilitySummaryValidator
+import v9.retrieveTaxLiabilitySummary.def2.Def2_RetrieveTaxLiabilitySummaryValidator
 import v9.retrieveTaxLiabilitySummary.model.request.RetrieveTaxLiabilitySummaryRequestData
+import v9.retrieveTaxLiabilitySummary.schema.RetrieveTaxLiabilitySummarySchema
 
 import javax.inject.Singleton
 
@@ -25,6 +29,10 @@ import javax.inject.Singleton
 class RetrieveTaxLiabilitySummaryValidatorFactory {
 
   def validator(nino: String, taxYear: String, calculationId: String): Validator[RetrieveTaxLiabilitySummaryRequestData] =
-    new RetrieveTaxLiabilitySummaryValidator(nino, taxYear, calculationId)
+    RetrieveTaxLiabilitySummarySchema.schemaFor(taxYear) match {
+      case Valid((year, RetrieveTaxLiabilitySummarySchema.Def1)) => new Def1_RetrieveTaxLiabilitySummaryValidator(nino, year, calculationId)
+      case Valid((year, RetrieveTaxLiabilitySummarySchema.Def2)) => new Def2_RetrieveTaxLiabilitySummaryValidator(nino, year, calculationId)
+      case Invalid(errors)                                       => Validator.returningErrors(errors)
+    }
 
 }
