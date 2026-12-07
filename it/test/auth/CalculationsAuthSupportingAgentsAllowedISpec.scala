@@ -17,27 +17,30 @@
 package auth
 
 import api.auth.AuthSupportingAgentsAllowedISpec
+import api.models.domain.TaxYear
 import api.services.DownstreamStub
 import play.api.http.Status.OK
 import play.api.libs.json.JsValue
 import play.api.libs.ws.{WSRequest, WSResponse}
-import v9.retrieveCalculation.def1.model.Def1_CalculationFixture
+import v9.retrieveProvisionalFiguresInformation.RetrieveProvisionalFiguresInformationFixtures.responseDownstreamJson
 
-class CalculationsAuthSupportingAgentsAllowedISpec extends AuthSupportingAgentsAllowedISpec with Def1_CalculationFixture {
+class CalculationsAuthSupportingAgentsAllowedISpec extends AuthSupportingAgentsAllowedISpec {
 
-  val callingApiVersion = "9.0"
+  val callingApiVersion: String = "9.0"
 
-  val supportingAgentsAllowedEndpoint = "retrieve-calculation"
-  val calculationId: String           = "f2fb30e5-4ab6-4a29-b3c1-c7264259ff1c"
-  def taxYear: String                 = "2017-18"
+  val supportingAgentsAllowedEndpoint: String = "retrieve-provisional-figures-information"
 
-  val mtdUrl = s"/$nino/self-assessment/$taxYear/$calculationId"
+  val taxYear: TaxYear = TaxYear.fromMtd("2026-27")
+
+  val mtdUrl: String = s"/$nino/provisional-figures/${taxYear.asMtd}"
 
   def sendMtdRequest(request: WSRequest): WSResponse = await(request.get())
 
-  val downstreamUri: String = s"/income-tax/view/calculations/liability/$nino/$calculationId"
+  val downstreamUri: String = s"/itsd/provisional-figures/$nino"
 
-  val maybeDownstreamResponseJson: Option[JsValue] = Some(calculationDownstreamJson)
+  val maybeDownstreamResponseJson: Option[JsValue] = Some(responseDownstreamJson)
+
+  override val downstreamQueryParams: Map[String, String] = Map("taxYear" -> taxYear.asTysDownstream)
 
   override val downstreamHttpMethod: DownstreamStub.HTTPMethod = DownstreamStub.GET
 

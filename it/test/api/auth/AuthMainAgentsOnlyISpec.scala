@@ -1,5 +1,5 @@
 /*
- * Copyright 2025 HM Revenue & Customs
+ * Copyright 2026 HM Revenue & Customs
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -45,6 +45,8 @@ abstract class AuthMainAgentsOnlyISpec extends IntegrationBaseSpec {
 
   protected val maybeDownstreamResponseJson: Option[JsValue]
 
+  protected val downstreamQueryParams: Map[String, String] = Map.empty
+
   protected val downstreamHttpMethod: DownstreamStub.HTTPMethod = DownstreamStub.POST
 
   protected val downstreamSuccessStatus: Int = OK
@@ -71,7 +73,7 @@ abstract class AuthMainAgentsOnlyISpec extends IntegrationBaseSpec {
           AuthStub.authorisedWithPrimaryAgentEnrolment()
 
           DownstreamStub
-            .when(downstreamHttpMethod, downstreamUri)
+            .when(downstreamHttpMethod, downstreamUri, downstreamQueryParams)
             .thenReturn(downstreamSuccessStatus, maybeDownstreamResponseJson)
         }
 
