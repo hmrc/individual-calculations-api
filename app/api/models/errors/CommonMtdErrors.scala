@@ -81,7 +81,12 @@ object UnsupportedVersionError extends MtdError("NOT_FOUND", "The requested reso
 
 // Common rule errors
 object RuleTaxYearNotSupportedError
-    extends MtdError("RULE_TAX_YEAR_NOT_SUPPORTED", "The tax year specified does not lie within the supported range", BAD_REQUEST)
+    extends MtdError("RULE_TAX_YEAR_NOT_SUPPORTED", "The tax year specified does not lie within the supported range", BAD_REQUEST) {
+
+  def dateRangeMsg: MtdError =
+    copy(message = "The specified tax year is outside the allowable tax years (the current tax year minus four years)")
+
+}
 
 object RuleTaxYearRangeInvalidError extends MtdError("RULE_TAX_YEAR_RANGE_INVALID", "A tax year range of one year is required", BAD_REQUEST)
 
@@ -100,6 +105,9 @@ object RuleDeclarationNotReceivedError extends MtdError("RULE_DECLARATION_NOT_RE
 
 object RuleCalculationTypeNotAllowed
     extends MtdError("RULE_CALCULATION_TYPE_NOT_ALLOWED", "The provided calculation type is not applicable for this tax year", BAD_REQUEST)
+
+object RuleCalculationTypeNotSupportedError
+    extends MtdError("RULE_CALCULATION_TYPE_NOT_SUPPORTED", "The calculation type is not supported for this endpoint", BAD_REQUEST)
 
 object RuleIncomeSourcesInvalidError extends MtdError("RULE_INCOME_SOURCES_INVALID", "No valid income sources could be found", BAD_REQUEST) {
   def withStatus422: MtdError = copy(httpStatus = UNPROCESSABLE_ENTITY)
