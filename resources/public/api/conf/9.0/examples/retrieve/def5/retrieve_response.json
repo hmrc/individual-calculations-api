@@ -466,9 +466,9 @@
         "broughtForwardIncomeTaxLossesUsed": 12500,
         "taxableProfitAfterIncomeTaxLossesDeduction": 12500,
         "adjustedProfit": 2100.99,
+        "outstandingBusinessIncome": 4000.99,
         "adjustedLoss": 2100.99,
-        "foreignTaxPaid": 2100.99,
-        "outstandingBusinessIncome": 4000.99
+        "foreignTaxPaid": 2100.99
       }
     ],
     "employmentAndPensionsIncome": {
