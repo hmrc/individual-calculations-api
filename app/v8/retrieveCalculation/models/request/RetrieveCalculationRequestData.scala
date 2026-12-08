@@ -17,7 +17,7 @@
 package v8.retrieveCalculation.models.request
 
 import api.models.domain.{CalculationId, Nino, TaxYear}
-import v8.retrieveCalculation.schema.RetrieveCalculationSchema
+import v8.retrieveCalculation.RetrieveCalculationSchema
 
 sealed trait RetrieveCalculationRequestData {
   val nino: Nino

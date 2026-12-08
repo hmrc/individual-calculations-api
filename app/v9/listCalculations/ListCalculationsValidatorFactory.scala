@@ -17,11 +17,12 @@
 package v9.listCalculations
 
 import api.controllers.validators.Validator
+import cats.data.Validated.{Invalid, Valid}
 import v9.listCalculations.def1.Def1_ListCalculationsValidator
 import v9.listCalculations.def2.Def2_ListCalculationsValidator
 import v9.listCalculations.def3.Def3_ListCalculationsValidator
 import v9.listCalculations.model.request.ListCalculationsRequestData
-import v9.listCalculations.schema.ListCalculationsSchema
+import v9.listCalculations.ListCalculationsSchema.{Def1, Def2, Def3}
 
 import javax.inject.Singleton
 
@@ -30,9 +31,10 @@ class ListCalculationsValidatorFactory {
 
   def validator(nino: String, taxYear: String, calculationType: Option[String]): Validator[ListCalculationsRequestData] =
     ListCalculationsSchema.schemaFor(taxYear) match {
-      case ListCalculationsSchema.Def1 => new Def1_ListCalculationsValidator(nino, taxYear, calculationType)
-      case ListCalculationsSchema.Def2 => new Def2_ListCalculationsValidator(nino, taxYear, calculationType)
-      case ListCalculationsSchema.Def3 => new Def3_ListCalculationsValidator(nino, taxYear, calculationType)
+      case Valid(Def1)     => new Def1_ListCalculationsValidator(nino, taxYear, calculationType)
+      case Valid(Def2)     => new Def2_ListCalculationsValidator(nino, taxYear, calculationType)
+      case Valid(Def3)     => new Def3_ListCalculationsValidator(nino, taxYear, calculationType)
+      case Invalid(errors) => Validator.returningErrors(errors)
     }
 
 }

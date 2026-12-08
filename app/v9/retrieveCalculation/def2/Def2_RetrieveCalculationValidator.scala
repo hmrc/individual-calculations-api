@@ -17,25 +17,20 @@
 package v9.retrieveCalculation.def2
 
 import api.controllers.validators.Validator
-import api.controllers.validators.resolvers.{ResolveCalculationId, ResolveDetailedTaxYear, ResolveNino}
+import api.controllers.validators.resolvers.{ResolveCalculationId, ResolveNino}
 import api.models.domain.TaxYear
 import api.models.errors.MtdError
 import cats.data.Validated
+import cats.data.Validated.Valid
 import cats.implicits.*
 import v9.retrieveCalculation.models.request.{Def2_RetrieveCalculationRequestData, RetrieveCalculationRequestData}
 
-object Def2_RetrieveCalculationValidator {
-  private val retrieveCalculationsMinimumTaxYear = TaxYear.fromMtd("2024-25")
-  private val resolveTaxYear                     = ResolveDetailedTaxYear(retrieveCalculationsMinimumTaxYear)
-}
-
 class Def2_RetrieveCalculationValidator(nino: String, taxYear: String, calculationId: String) extends Validator[RetrieveCalculationRequestData] {
-  import Def2_RetrieveCalculationValidator.*
 
   def validate: Validated[Seq[MtdError], RetrieveCalculationRequestData] =
     (
       ResolveNino(nino),
-      resolveTaxYear(taxYear),
+      Valid(TaxYear.fromMtd(taxYear)),
       ResolveCalculationId(calculationId)
     ).mapN(Def2_RetrieveCalculationRequestData.apply)
 

@@ -19,8 +19,8 @@ package v9.submitFinalDeclaration.model.request
 import api.models.domain.{CalculationId, Nino, TaxYear}
 import play.api.libs.json.{JsValue, Json}
 import v9.common.model.domain.CalculationType
+import v9.retrieveCalculation.RetrieveCalculationSchema
 import v9.retrieveCalculation.models.request.*
-import v9.retrieveCalculation.schema.RetrieveCalculationSchema
 
 sealed trait SubmitFinalDeclarationRequestData {
   val nino: Nino

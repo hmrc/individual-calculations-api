@@ -52,36 +52,6 @@ class Def2_ListCalculationsValidatorSpec extends UnitSpec {
       }
     }
 
-    "return TaxYearFormatError error" when {
-      "an invalid tax year is supplied" in {
-        val result = validator(validNino, "201718", validCalcType).validateAndWrapResult()
-        result.shouldBe(
-          Left(
-            ErrorWrapper(correlationId, TaxYearFormatError)
-          ))
-      }
-    }
-
-    "return RuleTaxYearNotSupportedError error" when {
-      "an out of range tax year is supplied" in {
-        val result = validator(validNino, "2016-17", validCalcType).validateAndWrapResult()
-        result.shouldBe(
-          Left(
-            ErrorWrapper(correlationId, RuleTaxYearNotSupportedError)
-          ))
-      }
-    }
-
-    "return RuleTaxYearRangeInvalidError error" when {
-      "an invalid tax year range is supplied" in {
-        val result = validator(validNino, "2017-19", validCalcType).validateAndWrapResult()
-        result.shouldBe(
-          Left(
-            ErrorWrapper(correlationId, RuleTaxYearRangeInvalidError)
-          ))
-      }
-    }
-
     "return RuleCalculationTypeNotAllowed error" when {
       "a recognised-but-not-allowed calculation type is supplied" in {
         val result = validator(validNino, validTaxYear, Some("intent-to-amend")).validateAndWrapResult()
@@ -91,14 +61,14 @@ class Def2_ListCalculationsValidatorSpec extends UnitSpec {
 
     "return multiple errors" when {
       "multiple invalid parameters are provided" in {
-        val result = validator("not-a-nino", "2017-19", validCalcType).validateAndWrapResult()
+        val result = validator("not-a-nino", validTaxYear, Some("invalid-calc-type")).validateAndWrapResult()
 
         result.shouldBe(
           Left(
             ErrorWrapper(
               correlationId,
               BadRequestError,
-              Some(List(NinoFormatError, RuleTaxYearRangeInvalidError))
+              Some(List(FormatCalculationTypeError, NinoFormatError))
             )
           ))
       }

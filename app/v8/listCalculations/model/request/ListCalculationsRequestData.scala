@@ -18,7 +18,7 @@ package v8.listCalculations.model.request
 
 import api.models.domain.{Nino, TaxYear}
 import v8.common.model.domain.CalculationType
-import v8.listCalculations.schema.ListCalculationsSchema
+import v8.listCalculations.ListCalculationsSchema
 
 sealed trait ListCalculationsRequestData {
   val nino: Nino
