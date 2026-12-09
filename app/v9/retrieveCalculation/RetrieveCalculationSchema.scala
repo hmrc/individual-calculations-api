@@ -14,11 +14,13 @@
  * limitations under the License.
  */
 
-package v9.retrieveCalculation.schema
+package v9.retrieveCalculation
 
-import api.controllers.validators.resolvers.ResolveTaxYear
+import api.controllers.validators.resolvers.ResolveDetailedTaxYear
 import api.models.domain.TaxYear
+import api.models.errors.MtdError
 import api.schema.DownstreamReadable
+import cats.data.Validated
 import play.api.libs.json.Reads
 import v9.retrieveCalculation.models.response.*
 
@@ -53,12 +55,8 @@ object RetrieveCalculationSchema {
     val connectorReads: Reads[DownstreamResp] = Def5_RetrieveCalculationResponse.reads
   }
 
-  private val latestSchema = Def5
-
-  def schemaFor(taxYear: String): RetrieveCalculationSchema =
-    ResolveTaxYear(taxYear).toOption
-      .map(schemaFor)
-      .getOrElse(latestSchema)
+  def schemaFor(taxYearString: String): Validated[Seq[MtdError], RetrieveCalculationSchema] =
+    ResolveDetailedTaxYear(minimumTaxYear = TaxYear.fromMtd("2017-18")).apply(taxYearString) map schemaFor
 
   def schemaFor(taxYear: TaxYear): RetrieveCalculationSchema = {
     if (taxYear <= TaxYear.starting(2023)) Def1

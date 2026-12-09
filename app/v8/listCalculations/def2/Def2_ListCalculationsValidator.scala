@@ -17,30 +17,23 @@
 package v8.listCalculations.def2
 
 import api.controllers.validators.Validator
-import api.controllers.validators.resolvers.{ResolveDetailedTaxYear, ResolveNino}
+import api.controllers.validators.resolvers.ResolveNino
 import api.models.domain.TaxYear
 import api.models.errors.{MtdError, RuleCalculationTypeNotAllowed}
 import cats.data.Validated
+import cats.data.Validated.Valid
 import cats.implicits.catsSyntaxTuple3Semigroupal
 import v8.common.model.domain.{CalculationType, `final-declaration`, `in-year`, `intent-to-finalise`}
 import v8.common.model.resolver.ResolveListCalculationType
 import v8.common.model.resolver.ResolveListCalculationType.{ResolverOps, resolveValid}
 import v8.listCalculations.model.request.{Def2_ListCalculationsRequestData, ListCalculationsRequestData}
 
-object Def2_ListCalculationsValidator {
-  private val listCalculationsMinimumTaxYear = TaxYear.fromMtd("2017-18")
-
-  private val resolveTaxYear = ResolveDetailedTaxYear(listCalculationsMinimumTaxYear)
-
-}
-
 class Def2_ListCalculationsValidator(nino: String, taxYear: String, calculationType: Option[String]) extends Validator[ListCalculationsRequestData] {
-  import Def2_ListCalculationsValidator.*
 
   def validate: Validated[Seq[MtdError], ListCalculationsRequestData] =
     (
       ResolveNino(nino),
-      resolveTaxYear(taxYear),
+      Valid(TaxYear.fromMtd(taxYear)),
       ResolveListCalculationType(calculationType)
     ).mapN(Def2_ListCalculationsRequestData.apply)
       .andThen(validateRules)

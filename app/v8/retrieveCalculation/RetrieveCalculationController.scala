@@ -22,7 +22,6 @@ import api.routing.Version
 import api.services.{AuditService, EnrolmentsAuthService, MtdIdLookupService}
 import api.utils.{IdGenerator, Logging}
 import play.api.mvc.{Action, AnyContent, ControllerComponents}
-import v8.retrieveCalculation.schema.RetrieveCalculationSchema
 
 import javax.inject.Inject
 import scala.concurrent.ExecutionContext
@@ -52,8 +51,7 @@ class RetrieveCalculationController @Inject() (val authService: EnrolmentsAuthSe
       val validator = validatorFactory.validator(
         nino = nino,
         taxYear = taxYear,
-        calculationId = calculationId,
-        RetrieveCalculationSchema.schemaFor(taxYear)
+        calculationId = calculationId
       )
 
       val requestHandler =

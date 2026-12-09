@@ -54,36 +54,6 @@ class Def2_RetrieveCalculationValidatorSpec extends UnitSpec {
       }
     }
 
-    "return TaxYearFormatError error" when {
-      "an invalid tax year is supplied" in {
-        val result = validator(validNino, "201718", validCalculationId).validateAndWrapResult()
-        result.shouldBe(
-          Left(
-            ErrorWrapper(correlationId, TaxYearFormatError)
-          ))
-      }
-    }
-
-    "return RuleTaxYearNotSupportedError error" when {
-      "an out of range tax year is supplied" in {
-        val result = validator(validNino, "2016-17", validCalculationId).validateAndWrapResult()
-        result.shouldBe(
-          Left(
-            ErrorWrapper(correlationId, RuleTaxYearNotSupportedError)
-          ))
-      }
-    }
-
-    "return RuleTaxYearRangeInvalidError error" when {
-      "an invalid tax year range is supplied" in {
-        val result = validator(validNino, "2017-19", validCalculationId).validateAndWrapResult()
-        result.shouldBe(
-          Left(
-            ErrorWrapper(correlationId, RuleTaxYearRangeInvalidError)
-          ))
-      }
-    }
-
     "return CalculationIdFormatError error" when {
       "an invalid calculation id is supplied" in {
         val result = validator(validNino, validTaxYear, "bad id").validateAndWrapResult()

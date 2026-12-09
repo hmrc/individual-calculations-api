@@ -33,8 +33,8 @@ class Def1_ListCalculationsValidatorSpec extends UnitSpec {
   private val parsedTaxYear  = TaxYear.fromMtd(validTaxYear)
   private val parsedCalcType = None
 
-  private def validator(nino: String, taxYear: String) =
-    new Def1_ListCalculationsValidator(nino, taxYear, emptyCalcType)
+  private def validator(nino: String, taxYear: String, calculationType: Option[String] = emptyCalcType) =
+    new Def1_ListCalculationsValidator(nino, taxYear, calculationType)
 
   "validator" should {
     "return the parsed domain object" when {
@@ -54,46 +54,16 @@ class Def1_ListCalculationsValidatorSpec extends UnitSpec {
       }
     }
 
-    "return TaxYearFormatError error" when {
-      "an invalid tax year is supplied" in {
-        val result = validator(validNino, "201718").validateAndWrapResult()
-        result.shouldBe(
-          Left(
-            ErrorWrapper(correlationId, TaxYearFormatError)
-          ))
-      }
-    }
-
-    "return RuleTaxYearNotSupportedError error" when {
-      "an out of range tax year is supplied" in {
-        val result = validator(validNino, "2016-17").validateAndWrapResult()
-        result.shouldBe(
-          Left(
-            ErrorWrapper(correlationId, RuleTaxYearNotSupportedError)
-          ))
-      }
-    }
-
-    "return RuleTaxYearRangeInvalidError error" when {
-      "an invalid tax year range is supplied" in {
-        val result = validator(validNino, "2017-19").validateAndWrapResult()
-        result.shouldBe(
-          Left(
-            ErrorWrapper(correlationId, RuleTaxYearRangeInvalidError)
-          ))
-      }
-    }
-
     "return multiple errors" when {
       "multiple invalid parameters are provided" in {
-        val result = validator("not-a-nino", "2017-19").validateAndWrapResult()
+        val result = validator("not-a-nino", validTaxYear, Some("invalid-calc-type")).validateAndWrapResult()
 
         result.shouldBe(
           Left(
             ErrorWrapper(
               correlationId,
               BadRequestError,
-              Some(List(NinoFormatError, RuleTaxYearRangeInvalidError))
+              Some(List(FormatCalculationTypeError, NinoFormatError))
             )
           ))
       }

@@ -22,19 +22,21 @@ import v8.retrieveCalculation.def2.Def2_RetrieveCalculationValidator
 import v8.retrieveCalculation.def3.Def3_RetrieveCalculationValidator
 import v8.retrieveCalculation.def4.Def4_RetrieveCalculationValidator
 import v8.retrieveCalculation.models.request.RetrieveCalculationRequestData
-import v8.retrieveCalculation.schema.RetrieveCalculationSchema
+import v8.retrieveCalculation.RetrieveCalculationSchema.{Def1, Def2, Def3, Def4}
+import cats.data.Validated.{Invalid, Valid}
 
 import javax.inject.Singleton
 
 @Singleton
 class RetrieveCalculationValidatorFactory {
 
-  def validator(nino: String, taxYear: String, calculationId: String, schema: RetrieveCalculationSchema): Validator[RetrieveCalculationRequestData] =
-    schema match {
-      case RetrieveCalculationSchema.Def1 => new Def1_RetrieveCalculationValidator(nino, taxYear, calculationId)
-      case RetrieveCalculationSchema.Def2 => new Def2_RetrieveCalculationValidator(nino, taxYear, calculationId)
-      case RetrieveCalculationSchema.Def3 => new Def3_RetrieveCalculationValidator(nino, taxYear, calculationId)
-      case RetrieveCalculationSchema.Def4 => new Def4_RetrieveCalculationValidator(nino, taxYear, calculationId)
+  def validator(nino: String, taxYear: String, calculationId: String): Validator[RetrieveCalculationRequestData] =
+    RetrieveCalculationSchema.schemaFor(taxYear) match {
+      case Valid(Def1)     => new Def1_RetrieveCalculationValidator(nino, taxYear, calculationId)
+      case Valid(Def2)     => new Def2_RetrieveCalculationValidator(nino, taxYear, calculationId)
+      case Valid(Def3)     => new Def3_RetrieveCalculationValidator(nino, taxYear, calculationId)
+      case Valid(Def4)     => new Def4_RetrieveCalculationValidator(nino, taxYear, calculationId)
+      case Invalid(errors) => Validator.returningErrors(errors)
     }
 
 }

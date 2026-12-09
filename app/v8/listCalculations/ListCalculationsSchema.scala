@@ -14,11 +14,13 @@
  * limitations under the License.
  */
 
-package v8.listCalculations.schema
+package v8.listCalculations
 
-import api.controllers.validators.resolvers.ResolveTaxYear
+import api.controllers.validators.resolvers.ResolveDetailedTaxYear
 import api.models.domain.TaxYear
+import api.models.errors.MtdError
 import api.schema.DownstreamReadable
+import cats.data.Validated
 import play.api.libs.json.Reads
 import v8.listCalculations.def1.model.response.Def1_Calculation
 import v8.listCalculations.def2.model.response.Def2_Calculation
@@ -46,15 +48,8 @@ object ListCalculationsSchema {
     val connectorReads: Reads[DownstreamResp] = Def3_ListCalculationsResponse.reads
   }
 
-  private val latestSchema = Def3
-
-  def schemaFor(taxYear: String): ListCalculationsSchema = {
-    val resolveTaxYear = ResolveTaxYear(taxYear).toOption
-
-    val schema = resolveTaxYear.map(schemaFor)
-
-    schema.getOrElse(latestSchema)
-  }
+  def schemaFor(taxYearString: String): Validated[Seq[MtdError], ListCalculationsSchema] =
+    ResolveDetailedTaxYear(minimumTaxYear = TaxYear.fromMtd("2017-18")).apply(taxYearString) map schemaFor
 
   private def schemaFor(taxYear: TaxYear): ListCalculationsSchema = {
     if (taxYear <= TaxYear.ending(2023)) Def1
