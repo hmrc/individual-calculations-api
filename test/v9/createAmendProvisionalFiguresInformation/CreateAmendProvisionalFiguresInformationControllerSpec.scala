@@ -89,7 +89,7 @@ class CreateAmendProvisionalFiguresInformationControllerSpec
       "supporting-agents-access-control.enabled" -> true
     )
 
-    MockedAppConfig.endpointAllowsSupportingAgents(controller.endpointName).anyNumberOfTimes() returns false
+    MockedAppConfig.endpointAllowsSupportingAgents(controller.endpointName).anyNumberOfTimes() returns true
 
     protected def callController(): Future[Result] =
       controller.createAmendProvisionalFiguresInformation(validNino, taxYear)(fakePostRequest(validMtdRequestJson))
