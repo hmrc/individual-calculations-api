@@ -6,6 +6,11 @@ info:
   description: |
     Resources relating to generating, retrieving, and completing a final declaration for Self Assessment tax calculations.
     
+    {{#if (enabled "r23_1885_docs")}}
+    The following group of endpoints is stateful in the Sandbox:
+    * [Provisional Figures Information](#tag/Provisional-Figures-Information)
+    {{/if}}
+    
     # Send fraud prevention data
     HMRC monitors transactions to help protect your customers' confidential data from criminals and fraudsters. 
     <div class="govuk-warning-text warning-icon-fix">

@@ -1,7 +1,7 @@
 summary: Create or Amend Provisional Figures Information
 description: |
-  This endpoint is used to create or amend provisional figures information to confirm whether provisional figures are included in a tax return and, where applicable, to provide the reason for using them and the expected date when final figures will be available. A National Insurance number and tax year are required. This endpoint can only be used after the tax year has ended.
-  
+  This endpoint is used to create or amend provisional figures information to confirm whether provisional figures are included in a tax return and, where applicable, to provide the reason for using them and the expected date when final figures will be available. A National Insurance number and tax year are required. **This endpoint can only be used after the tax year has ended.**
+
   ### Test data
   Scenario simulations using Gov-Test-Scenario headers is only available in the sandbox environment.
 
@@ -10,7 +10,6 @@ description: |
   | N/A - DEFAULT                         | Simulates success response.                                                                     |
   | OUTSIDE_AMENDMENT_WINDOW              | Simulates the scenario where request cannot be completed as it is outside the amendment window.	|
   | STATEFUL                              | Performs a stateful create or update.                                                           |
-  
 
 tags:
   - Provisional Figures Information

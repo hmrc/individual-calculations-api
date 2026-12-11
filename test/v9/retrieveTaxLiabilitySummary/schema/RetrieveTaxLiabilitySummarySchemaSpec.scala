@@ -21,7 +21,11 @@ import api.models.errors.{RuleTaxYearNotSupportedError, RuleTaxYearRangeInvalidE
 import api.utils.UnitSpec
 import cats.data.Validated.{Invalid, Valid}
 
+import java.time.{Clock, Instant, ZoneOffset}
+
 class RetrieveTaxLiabilitySummarySchemaSpec extends UnitSpec {
+
+  implicit val clock: Clock = Clock.fixed(Instant.parse("2030-04-06T00:00:00Z"), ZoneOffset.UTC)
 
   "schemaFor" must {
     "return Def1 for 2026-27" in {
@@ -47,6 +51,15 @@ class RetrieveTaxLiabilitySummarySchemaSpec extends UnitSpec {
       RetrieveTaxLiabilitySummarySchema.schemaFor("2026-28").shouldBe(Invalid(List(RuleTaxYearRangeInvalidError)))
       RetrieveTaxLiabilitySummarySchema.schemaFor("2025-26").shouldBe(Invalid(List(RuleTaxYearNotSupportedError)))
       RetrieveTaxLiabilitySummarySchema.schemaFor(TaxYear.fromMtd("2025-26")).shouldBe(Invalid(List(RuleTaxYearNotSupportedError)))
+    }
+
+    "apply the 4-year rolling window" in {
+      implicit val clock: Clock = Clock.fixed(Instant.parse("2031-04-06T00:00:00Z"), ZoneOffset.UTC)
+
+      RetrieveTaxLiabilitySummarySchema.schemaFor("2025-26").shouldBe(Invalid(List(RuleTaxYearNotSupportedError)))
+      RetrieveTaxLiabilitySummarySchema.schemaFor("2026-27").shouldBe(Invalid(List(RuleTaxYearNotSupportedError.dateRangeMsg)))
+      RetrieveTaxLiabilitySummarySchema.schemaFor(TaxYear.fromMtd("2026-27")).shouldBe(Invalid(List(RuleTaxYearNotSupportedError.dateRangeMsg)))
+      RetrieveTaxLiabilitySummarySchema.schemaFor("2027-28").shouldBe(Valid((TaxYear.fromMtd("2027-28"), RetrieveTaxLiabilitySummarySchema.Def2)))
     }
   }
 

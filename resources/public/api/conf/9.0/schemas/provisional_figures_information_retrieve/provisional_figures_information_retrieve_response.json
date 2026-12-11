@@ -1,22 +1,24 @@
 {
   "$schema": "http://json-schema.org/draft-04/schema#",
   "title": "Retrieve Provisional Figures Information",
-  "description": "This endpoint is used to retrieve the provisional figures information recorded for a tax return. A National Insurance number and tax year are required.",
+  "description": "Retrieve Provisional Figures Information Response",
   "type": "object",
   "properties": {
     "submittedOn": {
-      "description": "The date and time the supplementary information was submitted, in the format `YYYY-MM-DDThh:mm:ss.SSSZ`",
+      "description": "The date and time the provisional figures information was submitted, in the format `YYYY-MM-DDThh:mm:ss.SSSZ`",
       "type": "string",
+      "format": "date-time",
       "example": "2027-08-24T14:15:22.544Z"
     },
     "provisionalFiguresIndicator": {
       "description": "Indicates whether provisional figures are included in the tax return. The value must be true.",
       "type": "boolean",
-      "example": true
+      "enum": [true]
     },
     "expectedDate": {
       "description": "The expected date when the final figures will be available. This date must be in the future.\n\nMust conform to the format: `YYYY-MM-DD`",
       "type": "string",
+      "format": "date",
       "example": "2027-10-05"
     },
     "supplementaryInformation": {
