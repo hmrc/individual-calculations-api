@@ -25,6 +25,7 @@ import cats.data.Validated.{Invalid, Valid}
 import play.api.libs.json.Reads
 import v9.retrieveTaxLiabilitySummary.model.response.*
 
+import java.time.Clock
 import scala.math.Ordered.orderingToOrdered
 
 sealed trait RetrieveTaxLiabilitySummarySchema extends DownstreamReadable[RetrieveTaxLiabilitySummaryResponse]
@@ -41,12 +42,19 @@ object RetrieveTaxLiabilitySummarySchema {
     val connectorReads: Reads[DownstreamResp] = Def2_RetrieveTaxLiabilitySummaryResponse.reads
   }
 
-  def schemaFor(taxYear: String): Validated[Seq[MtdError], (TaxYear, RetrieveTaxLiabilitySummarySchema)] =
-    ResolveTaxYear(taxYear).andThen(year => schemaFor(year).map(schema => (year, schema)))
+  private val minimumTaxYear: TaxYear = TaxYear.fromMtd("2026-27")
 
-  def schemaFor(taxYear: TaxYear): Validated[Seq[MtdError], RetrieveTaxLiabilitySummarySchema] =
-    if (taxYear < TaxYear.starting(2026)) Invalid(List(RuleTaxYearNotSupportedError))
-    else if (taxYear == TaxYear.starting(2026)) Valid(Def1)
-    else Valid(Def2)
+  def schemaFor(taxYear: String)(implicit clock: Clock = Clock.systemUTC): Validated[Seq[MtdError], (TaxYear, RetrieveTaxLiabilitySummarySchema)] =
+    ResolveTaxYear(taxYear).andThen { year =>
+      schemaFor(year).map(schema => (year, schema))
+    }
+
+  def schemaFor(taxYear: TaxYear)(implicit clock: Clock): Validated[Seq[MtdError], RetrieveTaxLiabilitySummarySchema] = {
+    val earliestAllowedTaxYear: TaxYear = TaxYear.ending(TaxYear.currentTaxYear.year - 4)
+
+    if (taxYear < minimumTaxYear) Invalid(List(RuleTaxYearNotSupportedError))
+    else if (taxYear < earliestAllowedTaxYear) Invalid(List(RuleTaxYearNotSupportedError.dateRangeMsg))
+    else Valid(if (taxYear == minimumTaxYear) Def1 else Def2)
+  }
 
 }
