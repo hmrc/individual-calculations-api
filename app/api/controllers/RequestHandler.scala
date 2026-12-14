@@ -18,6 +18,7 @@ package api.controllers
 
 import api.config.AppConfig
 import api.config.Deprecation.*
+import api.controllers.ResultHeaders.withStandardApiHeaders
 import api.controllers.validators.Validator
 import api.models.errors.{ErrorWrapper, InternalError}
 import api.models.outcomes.ResponseWrapper
@@ -90,7 +91,7 @@ object RequestHandler {
     // Scoped as a private delegate so as to keep the logic completely separate from the configuration
     private object Delegate extends RequestHandler with Logging with RequestContextImplicits {
 
-      implicit class Response(result: Result)(implicit appConfig: AppConfig, apiVersion: Version) {
+      extension (result: Result)(using appConfig: AppConfig, apiVersion: Version) {
 
         private def withDeprecationHeaders: List[(String, String)] = appConfig.deprecationFor(apiVersion) match {
           case Valid(deprecation: HasDeprecationDates) =>
@@ -101,18 +102,8 @@ object RequestHandler {
           case _ => Nil
         }
 
-        def withApiHeaders(correlationId: String, responseHeaders: (String, String)*): Result = {
-
-          val headers =
-            responseHeaders ++
-              List(
-                "X-CorrelationId"        -> correlationId,
-                "X-Content-Type-Options" -> "nosniff"
-              ) ++
-              withDeprecationHeaders
-
-          result.copy(header = result.header.copy(headers = result.header.headers ++ headers))
-        }
+        private def withApiHeaders(correlationId: String): Result =
+          result.withStandardApiHeaders(correlationId).withHeaders(withDeprecationHeaders*)
 
       }
 
@@ -131,18 +122,10 @@ object RequestHandler {
           for {
             parsedRequest   <- EitherT.fromEither[Future](validator.validateAndWrapResult())
             serviceResponse <- EitherT(service(parsedRequest))
-          } yield doWithContext(ctx.withCorrelationId(serviceResponse.correlationId)) { implicit ctx: RequestContext =>
-            handleSuccess(parsedRequest, serviceResponse)
-          }
+          } yield handleSuccess(parsedRequest, serviceResponse)
 
-        result.leftMap { errorWrapper =>
-          doWithContext(ctx.withCorrelationId(errorWrapper.correlationId)) { implicit ctx: RequestContext =>
-            handleFailure(errorWrapper)
-          }
-        }.merge
+        result.leftMap(handleFailure).merge
       }
-
-      private def doWithContext[A](ctx: RequestContext)(f: RequestContext => A): A = f(ctx)
 
       private def handleSuccess(parsedRequest: Input, serviceResponse: ResponseWrapper[Output])(implicit
           ctx: RequestContext,

@@ -31,7 +31,7 @@ class RetrieveTaxLiabilitySummaryController @Inject() (val authService: Enrolmen
                                                        service: RetrieveTaxLiabilitySummaryService,
                                                        validatorFactory: RetrieveTaxLiabilitySummaryValidatorFactory,
                                                        cc: ControllerComponents,
-                                                       idGenerator: IdGenerator)(implicit ec: ExecutionContext, appConfig: AppConfig)
+                                                       val idGenerator: IdGenerator)(implicit ec: ExecutionContext, appConfig: AppConfig)
     extends AuthorisedController(cc) {
 
   override val endpointName: String = "retrieve-tax-liability-summary"

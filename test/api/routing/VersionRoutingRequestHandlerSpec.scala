@@ -17,8 +17,9 @@
 package api.routing
 
 import api.config.MockAppConfig
+import api.controllers.RequestContext
 import api.models.errors.{InvalidAcceptHeaderError, UnsupportedVersionError}
-import api.utils.UnitSpec
+import api.utils.{IdGenerator, UnitSpec}
 import org.apache.pekko.actor.ActorSystem
 import org.scalatest.Inside
 import org.scalatestplus.play.guice.GuiceOneAppPerSuite
@@ -27,6 +28,8 @@ import play.api.mvc.*
 import play.api.routing.Router
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
+
+import scala.concurrent.ExecutionContext.Implicits.global
 
 class VersionRoutingRequestHandlerSpec extends UnitSpec with Inside with MockAppConfig with GuiceOneAppPerSuite {
   test =>
@@ -128,6 +131,8 @@ class VersionRoutingRequestHandlerSpec extends UnitSpec with Inside with MockApp
 
         status(result) shouldBe NOT_ACCEPTABLE
         contentAsJson(result) shouldBe InvalidAcceptHeaderError.asJson
+        header("X-CorrelationId", result) shouldBe Some("routing-correlation-id")
+        header("X-Content-Type-Options", result) shouldBe Some("nosniff")
       }
     }
   }
@@ -144,7 +149,28 @@ class VersionRoutingRequestHandlerSpec extends UnitSpec with Inside with MockApp
 
         status(result) shouldBe NOT_FOUND
         contentAsJson(result) shouldBe UnsupportedVersionError.asJson
+        header("X-CorrelationId", result) shouldBe Some("routing-correlation-id")
+        header("X-Content-Type-Options", result) shouldBe Some("nosniff")
       }
+    }
+  }
+
+  "handlerForRequest" should {
+    "attach the correlation ID before routing and preserve it in the response" in new Test {
+      val maybeAcceptHeader: Option[String] = None
+      val (request, handler)                = requestHandler.handlerForRequest(buildRequest("/v1"))
+      request.attrs.get(RequestContext.CorrelationIdKey) shouldBe Some("routing-correlation-id")
+      val result = handler.asInstanceOf[EssentialAction].apply(request)
+      header("X-CorrelationId", result) shouldBe Some("routing-correlation-id")
+    }
+
+    "preserve a correlation ID already attached to the request" in new Test {
+      val maybeAcceptHeader: Option[String] = None
+      val original                          = buildRequest("/v1").addAttr(RequestContext.CorrelationIdKey, "existing-id")
+      val (request, handler)                = requestHandler.handlerForRequest(original)
+      request.attrs.get(RequestContext.CorrelationIdKey) shouldBe Some("existing-id")
+      val result = handler.asInstanceOf[EssentialAction].apply(request)
+      header("X-CorrelationId", result) shouldBe Some("existing-id")
     }
   }
 
@@ -188,7 +214,16 @@ class VersionRoutingRequestHandlerSpec extends UnitSpec with Inside with MockApp
     (() => filters.filters).stubs().returns(Nil)
 
     protected val requestHandler: VersionRoutingRequestHandler =
-      new VersionRoutingRequestHandler(routingMap, errorHandler, httpConfiguration, mockAppConfig, filters, actionBuilder)
+      new VersionRoutingRequestHandler(
+        routingMap,
+        errorHandler,
+        httpConfiguration,
+        mockAppConfig,
+        filters,
+        actionBuilder,
+        new IdGenerator {
+          override def generateCorrelationId: String = "routing-correlation-id"
+        })
 
     protected def buildRequest(path: String): RequestHeader =
       maybeAcceptHeader

@@ -20,6 +20,7 @@ import api.config.MockAppConfig
 import api.models.auth.UserDetails
 import api.models.errors.*
 import api.services.{EnrolmentsAuthService, MockEnrolmentsAuthService, MockMtdIdLookupService, MtdIdLookupService}
+import api.utils.IdGenerator
 import play.api.Configuration
 import play.api.libs.json.{JsObject, Json}
 import play.api.mvc.{Action, AnyContent, AnyContentAsJson, Result}
@@ -33,10 +34,42 @@ import scala.concurrent.{Future, Promise}
 
 class AuthorisedControllerSpec extends ControllerBaseSpec with MockAppConfig {
 
-  private val nino  = "AA123456A"
-  private val mtdId = "X123567890"
+  private val nino          = "AA123456A"
+  private val mtdId         = "X123567890"
+  private val correlationId = "request-correlation-id"
+
+  private def checkHeaders(result: Future[Result]): Unit = {
+    header("X-CorrelationId", result) shouldBe Some(correlationId)
+    header("X-Content-Type-Options", result) shouldBe Some("nosniff")
+  }
 
   "Calling an action" when {
+
+    "a correlation ID is already attached" should {
+      "preserve it in lookup errors" in new Test {
+        MockedMtdIdLookupService.lookup(nino) returns Future.successful(Left(NinoFormatError))
+        val request = fakeGetRequest.addAttr(RequestContext.CorrelationIdKey, "existing-id")
+        val result  = controller.action(nino)(request)
+        header("X-CorrelationId", result) shouldBe Some("existing-id")
+      }
+
+      "pass it to the authorised action" in new Test {
+        MockedMtdIdLookupService.lookup(nino) returns Future.successful(Right(mtdId))
+        MockedEnrolmentsAuthService.authoriseUser()
+        val request = fakeGetRequest.addAttr(RequestContext.CorrelationIdKey, "existing-id")
+        val result  = controller.correlationIdAction(nino)(request)
+        header("X-CorrelationId", result) shouldBe Some("existing-id")
+      }
+    }
+
+    "no correlation ID is attached" should {
+      "attach a generated ID to the authorised action" in new Test {
+        MockedMtdIdLookupService.lookup(nino) returns Future.successful(Right(mtdId))
+        MockedEnrolmentsAuthService.authoriseUser()
+        val result = controller.correlationIdAction(nino)(fakeGetRequest)
+        header("X-CorrelationId", result) shouldBe Some(correlationId)
+      }
+    }
 
     "the user is authorised" should {
       "return a 200" in new Test {
@@ -89,6 +122,7 @@ class AuthorisedControllerSpec extends ControllerBaseSpec with MockAppConfig {
 
         val result: Future[Result] = controller.action(nino)(fakeGetRequest)
         status(result) shouldBe FORBIDDEN
+        checkHeaders(result)
       }
     }
 
@@ -103,6 +137,7 @@ class AuthorisedControllerSpec extends ControllerBaseSpec with MockAppConfig {
         val result: Future[Result] = controller.action(nino)(fakeGetRequest)
         status(result) shouldBe BadRequestError.httpStatus
         contentAsJson(result) shouldBe BadRequestError.asJson
+        checkHeaders(result)
       }
     }
 
@@ -113,6 +148,7 @@ class AuthorisedControllerSpec extends ControllerBaseSpec with MockAppConfig {
         val result: Future[Result] = controller.action(nino)(fakeGetRequest)
         status(result) shouldBe BadRequestError.httpStatus
         contentAsJson(result) shouldBe BadRequestError.asJson
+        checkHeaders(result)
       }
     }
 
@@ -124,6 +160,7 @@ class AuthorisedControllerSpec extends ControllerBaseSpec with MockAppConfig {
 
         val result: Future[Result] = controller.action(nino)(fakeGetRequest)
         status(result) shouldBe BAD_REQUEST
+        checkHeaders(result)
       }
     }
 
@@ -135,6 +172,7 @@ class AuthorisedControllerSpec extends ControllerBaseSpec with MockAppConfig {
 
         val result: Future[Result] = controller.action(nino)(fakeGetRequest)
         status(result) shouldBe UNAUTHORIZED
+        checkHeaders(result)
       }
     }
 
@@ -148,6 +186,7 @@ class AuthorisedControllerSpec extends ControllerBaseSpec with MockAppConfig {
 
       val result: Future[Result] = controller.action(nino)(fakeGetRequest)
       status(result) shouldBe FORBIDDEN
+      checkHeaders(result)
     }
   }
 
@@ -159,6 +198,7 @@ class AuthorisedControllerSpec extends ControllerBaseSpec with MockAppConfig {
 
       val result: Future[Result] = controller.action(nino)(fakeGetRequest)
       status(result) shouldBe INTERNAL_SERVER_ERROR
+      checkHeaders(result)
     }
   }
 
@@ -187,6 +227,7 @@ class AuthorisedControllerSpec extends ControllerBaseSpec with MockAppConfig {
 
       capturedHc.otherHeaders.map(_._1.toLowerCase) should not contain "content-type"
       capturedHc.otherHeaders.find(_._1.equalsIgnoreCase("Content-Type")).map(_._2) shouldBe None
+      capturedHc.extraHeaders should contain("CorrelationId" -> correlationId)
     }
 
     "keep Content-Type header when request has a body" in new Test {
@@ -223,11 +264,19 @@ class AuthorisedControllerSpec extends ControllerBaseSpec with MockAppConfig {
     class TestController extends AuthorisedController(cc) {
       val endpointName = "test-endpoint"
 
+      override val idGenerator: IdGenerator = new IdGenerator {
+        override def generateCorrelationId: String = correlationId
+      }
+
       override val authService: EnrolmentsAuthService = mockEnrolmentsAuthService
       override val lookupService: MtdIdLookupService  = mockMtdIdLookupService
 
       def action(nino: String): Action[AnyContent] = authorisedAction(nino).async {
         Future.successful(Ok(JsObject.empty))
+      }
+
+      def correlationIdAction(nino: String): Action[AnyContent] = authorisedAction(nino).async { request =>
+        Future.successful(Ok.withHeaders("X-CorrelationId" -> request.attrs(RequestContext.CorrelationIdKey)))
       }
 
     }
