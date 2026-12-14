@@ -17,9 +17,12 @@
 package api.controllers
 
 import api.config.{AppConfig, ConfigFeatureSwitches}
+import api.controllers.RequestContext.CorrelationIdKey
+import api.controllers.ResultHeaders.withStandardApiHeaders
 import api.models.auth.UserDetails
 import api.models.errors.MtdError
 import api.services.{EnrolmentsAuthService, MtdIdLookupService}
+import api.utils.{IdGenerator, Logging}
 import play.api.mvc.*
 import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
@@ -31,10 +34,12 @@ case class UserRequest[A](userDetails: UserDetails, request: Request[A]) extends
 abstract class AuthorisedController(
     cc: ControllerComponents
 )(implicit appConfig: AppConfig, ec: ExecutionContext)
-    extends BackendController(cc) {
+    extends BackendController(cc)
+    with Logging {
 
   val authService: EnrolmentsAuthService
   val lookupService: MtdIdLookupService
+  val idGenerator: IdGenerator
 
   val endpointName: String
 
@@ -55,7 +60,7 @@ abstract class AuthorisedController(
         mtdId: String,
         request: Request[A],
         block: UserRequest[A] => Future[Result]
-    )(implicit headerCarrier: HeaderCarrier): Future[Result] = {
+    )(implicit headerCarrier: HeaderCarrier, correlationId: String): Future[Result] = {
 
       authService.authorised(mtdId, endpointAllowsSupportingAgents).flatMap[Result] {
         case Right(userDetails) =>
@@ -66,10 +71,12 @@ abstract class AuthorisedController(
     }
 
     override def invokeBlock[A](request: Request[A], block: UserRequest[A] => Future[Result]): Future[Result] = {
+      implicit val correlationId: String = RequestContext.correlationIdFrom(request, idGenerator)
+      val requestWithCorrelationId       = request.addAttr(CorrelationIdKey, correlationId)
 
       // Temporary workaround: prevent incorrect Content-Type values from being propagated downstream for requests
       // without a body until auth-client is updated to override them with application/json via setHeader.
-      val initialHc: HeaderCarrier = hc(request)
+      val initialHc: HeaderCarrier = hc(request).withExtraHeaders("CorrelationId" -> correlationId)
 
       implicit val headerCarrier: HeaderCarrier =
         if (request.hasBody) {
@@ -82,13 +89,18 @@ abstract class AuthorisedController(
 
       lookupService.lookup(nino).flatMap[Result] {
         case Right(mtdId) =>
-          invokeBlockWithAuthCheck(mtdId, request, block)
+          invokeBlockWithAuthCheck(mtdId, requestWithCorrelationId, block)
         case Left(mtdError) =>
           errorResponse(mtdError)
       }
     }
 
-    private def errorResponse[A](mtdError: MtdError): Future[Result] = Future.successful(Status(mtdError.httpStatus)(mtdError.asJson))
+    private def errorResponse(mtdError: MtdError)(implicit correlationId: String): Future[Result] = {
+      logger.warn(
+        s"[AuthorisedController][$endpointName] Authorisation or MTD ID lookup failed with status ${mtdError.httpStatus}, correlationId: $correlationId")
+      Future.successful(Status(mtdError.httpStatus)(mtdError.asJson).withStandardApiHeaders(correlationId))
+    }
+
   }
 
 }

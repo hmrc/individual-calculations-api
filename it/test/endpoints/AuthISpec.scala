@@ -20,6 +20,8 @@ import api.models.domain.TaxYear
 import api.services.{AuditStub, AuthStub, DownstreamStub, MtdIdLookupStub}
 import api.support.IntegrationBaseSpec
 import com.github.tomakehurst.wiremock.stubbing.StubMapping
+import com.github.tomakehurst.wiremock.client.WireMock.{equalTo, getRequestedFor, postRequestedFor, urlPathEqualTo, verify}
+import org.scalatest.Assertion
 import play.api.http.HeaderNames.ACCEPT
 import play.api.http.Status
 import play.api.http.Status.*
@@ -28,6 +30,12 @@ import play.api.test.Helpers.AUTHORIZATION
 import v9.retrieveCalculation.def5.model.Def5_CalculationFixture
 
 class AuthISpec extends IntegrationBaseSpec with Def5_CalculationFixture {
+
+  private def checkHeaders(response: WSResponse): Assertion = {
+    val correlationId = response.header("X-CorrelationId").getOrElse(fail("Missing X-CorrelationId"))
+    correlationId should not be empty
+    response.header("X-Content-Type-Options") shouldBe Some("nosniff")
+  }
 
   private trait Test {
     val nino: String  = "ZG903729C"
@@ -55,6 +63,26 @@ class AuthISpec extends IntegrationBaseSpec with Def5_CalculationFixture {
 
     "the NINO cannot be converted to a MTD ID" should {
 
+      "return 400 for an invalid NINO with standard headers" in new Test {
+        override val nino: String              = "invalid"
+        override def setupStubs(): StubMapping = AuditStub.audit()
+
+        val response = await(request().get())
+        response.status shouldBe BAD_REQUEST
+        checkHeaders(response)
+      }
+
+      "return 401 for an invalid bearer token with standard headers" in new Test {
+        override def setupStubs(): StubMapping = {
+          AuditStub.audit()
+          MtdIdLookupStub.error(nino, UNAUTHORIZED)
+        }
+
+        val response = await(request().get())
+        response.status shouldBe UNAUTHORIZED
+        checkHeaders(response)
+      }
+
       "return 500" in new Test {
         override val nino: String = "ZG903729C"
 
@@ -65,6 +93,9 @@ class AuthISpec extends IntegrationBaseSpec with Def5_CalculationFixture {
 
         val response: WSResponse = await(request().get())
         response.status shouldBe Status.INTERNAL_SERVER_ERROR
+        checkHeaders(response)
+        val correlationId = response.header("X-CorrelationId").getOrElse(fail("Missing X-CorrelationId"))
+        verify(getRequestedFor(urlPathEqualTo(s"/mtd-identifier-lookup/nino/$nino")).withHeader("CorrelationId", equalTo(correlationId)))
       }
     }
 
@@ -80,6 +111,11 @@ class AuthISpec extends IntegrationBaseSpec with Def5_CalculationFixture {
 
         val response: WSResponse = await(request().get())
         response.status shouldBe Status.OK
+        checkHeaders(response)
+        val correlationId = response.header("X-CorrelationId").getOrElse(fail("Missing X-CorrelationId"))
+        verify(getRequestedFor(urlPathEqualTo(backendUrl)).withHeader("CorrelationId", equalTo(correlationId)))
+        verify(getRequestedFor(urlPathEqualTo(s"/mtd-identifier-lookup/nino/$nino")).withHeader("CorrelationId", equalTo(correlationId)))
+        verify(postRequestedFor(urlPathEqualTo("/auth/authorise")).withHeader("CorrelationId", equalTo(correlationId)))
       }
     }
 
@@ -96,6 +132,7 @@ class AuthISpec extends IntegrationBaseSpec with Def5_CalculationFixture {
 
         val response: WSResponse = await(request().get())
         response.status shouldBe Status.FORBIDDEN
+        checkHeaders(response)
       }
     }
 
@@ -112,6 +149,7 @@ class AuthISpec extends IntegrationBaseSpec with Def5_CalculationFixture {
 
         val response: WSResponse = await(request().get())
         response.status shouldBe Status.FORBIDDEN
+        checkHeaders(response)
       }
     }
 

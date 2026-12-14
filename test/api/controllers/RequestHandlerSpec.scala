@@ -65,8 +65,7 @@ class RequestHandlerSpec
 
   private val versionHeader = HeaderNames.ACCEPT -> "application/vnd.hmrc.3.0+json"
 
-  implicit val hc: HeaderCarrier   = HeaderCarrier()
-  implicit val ctx: RequestContext = RequestContext.from(mockIdGenerator, endpointLogContext)
+  implicit val hc: HeaderCarrier = HeaderCarrier()
 
   private val userDetails = UserDetails("mtdId", "Individual", Some("agentReferenceNumber"))
 
@@ -74,6 +73,8 @@ class RequestHandlerSpec
     val fakeRequest: FakeRequest[AnyContentAsEmpty.type] = FakeRequest().withHeaders(versionHeader)
     UserRequest[AnyContent](userDetails, fakeRequest)
   }
+
+  implicit val ctx: RequestContext = RequestContext.from(mockIdGenerator, endpointLogContext)
 
   implicit val appConfig: AppConfig = mockAppConfig
   implicit val apiVersion: Version  = Version(userRequest)
@@ -124,7 +125,7 @@ class RequestHandlerSpec
         val result = requestHandler.handleRequest()
 
         contentAsJson(result) shouldBe successResponseJson
-        header("X-CorrelationId", result) shouldBe Some(serviceCorrelationId)
+        header("X-CorrelationId", result) shouldBe Some(generatedCorrelationId)
         status(result) shouldBe successCode
       }
 
@@ -137,7 +138,7 @@ class RequestHandlerSpec
         val result = requestHandler.handleRequest()
 
         contentAsString(result) shouldBe ""
-        header("X-CorrelationId", result) shouldBe Some(serviceCorrelationId)
+        header("X-CorrelationId", result) shouldBe Some(generatedCorrelationId)
         status(result) shouldBe NO_CONTENT
       }
     }
@@ -201,7 +202,7 @@ class RequestHandlerSpec
           val result = requestHandler.handleRequest()
 
           contentAsJson(result) shouldBe successResponseJson
-          header("X-CorrelationId", result) shouldBe Some(serviceCorrelationId)
+          header("X-CorrelationId", result) shouldBe Some(generatedCorrelationId)
           header("Deprecation", result) shouldBe Some("Tue, 17 Jan 2023 12:00:00 GMT")
           header("Sunset", result) shouldBe Some("Wed, 17 Jan 2024 12:00:00 GMT")
           header("Link", result) shouldBe Some("http://someUrl")
@@ -228,7 +229,7 @@ class RequestHandlerSpec
           val result = requestHandler.handleRequest()
 
           contentAsJson(result) shouldBe successResponseJson
-          header("X-CorrelationId", result) shouldBe Some(serviceCorrelationId)
+          header("X-CorrelationId", result) shouldBe Some(generatedCorrelationId)
           header("Deprecation", result) shouldBe Some("Tue, 17 Jan 2023 12:00:00 GMT")
           header("Sunset", result) shouldBe None
           header("Link", result) shouldBe Some("http://someUrl")
@@ -264,7 +265,7 @@ class RequestHandlerSpec
         val result = requestHandler.handleRequest()
 
         contentAsJson(result) shouldBe NinoFormatError.asJson
-        header("X-CorrelationId", result) shouldBe Some(serviceCorrelationId)
+        header("X-CorrelationId", result) shouldBe Some(generatedCorrelationId)
         status(result) shouldBe NinoFormatError.httpStatus
       }
     }
@@ -320,10 +321,10 @@ class RequestHandlerSpec
             val result = requestHandler.handleRequest()
 
             contentAsJson(result) shouldBe successResponseJson
-            header("X-CorrelationId", result) shouldBe Some(serviceCorrelationId)
+            header("X-CorrelationId", result) shouldBe Some(generatedCorrelationId)
             status(result) shouldBe successCode
 
-            verifyAudit(serviceCorrelationId, AuditResponse(successCode, Right(None)))
+            verifyAudit(generatedCorrelationId, AuditResponse(successCode, Right(None)))
           }
         }
 
@@ -337,10 +338,10 @@ class RequestHandlerSpec
             val result = requestHandler.handleRequest()
 
             contentAsJson(result) shouldBe successResponseJson
-            header("X-CorrelationId", result) shouldBe Some(serviceCorrelationId)
+            header("X-CorrelationId", result) shouldBe Some(generatedCorrelationId)
             status(result) shouldBe successCode
 
-            verifyAudit(serviceCorrelationId, AuditResponse(successCode, Right(Some(successResponseJson))))
+            verifyAudit(generatedCorrelationId, AuditResponse(successCode, Right(Some(successResponseJson))))
           }
         }
       }
@@ -372,11 +373,11 @@ class RequestHandlerSpec
           val result = requestHandler.handleRequest()
 
           contentAsJson(result) shouldBe NinoFormatError.asJson
-          header("X-CorrelationId", result) shouldBe Some(serviceCorrelationId)
+          header("X-CorrelationId", result) shouldBe Some(generatedCorrelationId)
           status(result) shouldBe NinoFormatError.httpStatus
 
           verifyAudit(
-            serviceCorrelationId,
+            generatedCorrelationId,
             AuditResponse(NinoFormatError.httpStatus, Left(List(AuditError(NinoFormatError.code))))
           )
         }
