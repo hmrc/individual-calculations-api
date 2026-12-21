@@ -102,8 +102,8 @@ object RequestHandler {
           case _ => Nil
         }
 
-        private def withApiHeaders(correlationId: String): Result =
-          result.withStandardApiHeaders(correlationId).withHeaders(withDeprecationHeaders*)
+        private def withApiHeaders(correlationId: String, responseHeaders: (String, String)*): Result =
+          result.withStandardApiHeaders(correlationId).withHeaders(responseHeaders ++ withDeprecationHeaders*)
 
       }
 
@@ -122,10 +122,18 @@ object RequestHandler {
           for {
             parsedRequest   <- EitherT.fromEither[Future](validator.validateAndWrapResult())
             serviceResponse <- EitherT(service(parsedRequest))
-          } yield handleSuccess(parsedRequest, serviceResponse)
+          } yield doWithContext(ctx.withCorrelationId(serviceResponse.correlationId)) { implicit ctx: RequestContext =>
+            handleSuccess(parsedRequest, serviceResponse)
+          }
 
-        result.leftMap(handleFailure).merge
+        result.leftMap { errorWrapper =>
+          doWithContext(ctx.withCorrelationId(errorWrapper.correlationId)) { implicit ctx: RequestContext =>
+            handleFailure(errorWrapper)
+          }
+        }.merge
       }
+
+      private def doWithContext[A](ctx: RequestContext)(f: RequestContext => A): A = f(ctx)
 
       private def handleSuccess(parsedRequest: Input, serviceResponse: ResponseWrapper[Output])(implicit
           ctx: RequestContext,
