@@ -17,13 +17,18 @@
 package api.routing
 
 import api.config.AppConfig
+import api.controllers.RequestContext
+import api.controllers.RequestContext.CorrelationIdKey
+import api.controllers.ResultHeaders.withStandardApiHeaders
 import api.models.errors.{InvalidAcceptHeaderError, UnsupportedVersionError}
+import api.utils.IdGenerator
 import play.api.http.{DefaultHttpRequestHandler, HttpConfiguration, HttpErrorHandler, HttpFilters}
-import play.api.mvc.{DefaultActionBuilder, Handler, RequestHeader, Results}
+import play.api.mvc.{AnyContent, DefaultActionBuilder, EssentialAction, Handler, Request, RequestHeader, Results}
 import play.api.routing.Router
 import play.core.DefaultWebCommands
 
 import javax.inject.{Inject, Provider, Singleton}
+import scala.concurrent.ExecutionContext
 
 @Singleton
 class VersionRoutingRequestHandler @Inject() (versionRoutingMap: VersionRoutingMap,
@@ -31,7 +36,8 @@ class VersionRoutingRequestHandler @Inject() (versionRoutingMap: VersionRoutingM
                                               httpConfiguration: HttpConfiguration,
                                               config: AppConfig,
                                               filters: HttpFilters,
-                                              action: DefaultActionBuilder)
+                                              action: DefaultActionBuilder,
+                                              idGenerator: IdGenerator)(implicit ec: ExecutionContext)
     extends DefaultHttpRequestHandler(
       webCommands = new DefaultWebCommands,
       optDevContext = None,
@@ -41,9 +47,24 @@ class VersionRoutingRequestHandler @Inject() (versionRoutingMap: VersionRoutingM
       filters = filters.filters
     ) {
 
-  private val unsupportedVersionAction = action(Results.NotFound(UnsupportedVersionError.asJson))
+  private val unsupportedVersionAction = action { (request: Request[AnyContent]) =>
+    Results.NotFound(UnsupportedVersionError.asJson).withStandardApiHeaders(RequestContext.correlationIdFrom(request, idGenerator))
+  }
 
-  private val invalidAcceptHeaderError = action(Results.NotAcceptable(InvalidAcceptHeaderError.asJson))
+  private val invalidAcceptHeaderError = action { (request: Request[AnyContent]) =>
+    Results.NotAcceptable(InvalidAcceptHeaderError.asJson).withStandardApiHeaders(RequestContext.correlationIdFrom(request, idGenerator))
+  }
+
+  override def handlerForRequest(request: RequestHeader): (RequestHeader, Handler) = {
+    val correlationId            = RequestContext.correlationIdFrom(request, idGenerator)
+    val (routedRequest, handler) = super.handlerForRequest(request.addAttr(CorrelationIdKey, correlationId))
+    val handlerWithHeaders = handler match {
+      case action: EssentialAction =>
+        EssentialAction(req => action(req).map(_.withStandardApiHeaders(correlationId)))
+      case other => other
+    }
+    (routedRequest, handlerWithHeaders)
+  }
 
   override def routeRequest(request: RequestHeader): Option[Handler] = {
 

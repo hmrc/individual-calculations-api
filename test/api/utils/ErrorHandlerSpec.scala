@@ -16,6 +16,7 @@
 
 package api.utils
 
+import api.controllers.RequestContext
 import api.models.errors.*
 import org.scalatestplus.play.guice.GuiceOneAppPerSuite
 import play.api.Configuration
@@ -39,6 +40,18 @@ import scala.util.control.NoStackTrace
 class ErrorHandlerSpec extends UnitSpec with GuiceOneAppPerSuite {
 
   "onClientError" should {
+    "preserve an attached correlation ID and include standard headers" in new Test {
+      val request = requestHeader.addAttr(RequestContext.CorrelationIdKey, "request-id")
+      val result  = handler.onClientError(request, BAD_REQUEST, "test")
+      header("X-CorrelationId", result) shouldBe Some("request-id")
+      header("X-Content-Type-Options", result) shouldBe Some("nosniff")
+    }
+
+    "generate a correlation ID when none is attached" in new Test {
+      val result = handler.onClientError(requestHeader, NOT_FOUND, "test")
+      header("X-CorrelationId", result) shouldBe Some("generated-id")
+      header("X-Content-Type-Options", result) shouldBe Some("nosniff")
+    }
     "return 404 with error body" when {
       s"URI not found" in new Test {
 
@@ -104,6 +117,18 @@ class ErrorHandlerSpec extends UnitSpec with GuiceOneAppPerSuite {
   }
 
   "onServerError" should {
+    "preserve an attached correlation ID on an unhandled exception" in new Test {
+      val request = requestHeader.addAttr(RequestContext.CorrelationIdKey, "request-id")
+      val result  = handler.onServerError(request, new Exception("failure"))
+      header("X-CorrelationId", result) shouldBe Some("request-id")
+      header("X-Content-Type-Options", result) shouldBe Some("nosniff")
+    }
+
+    "generate a correlation ID on a timeout when none is attached" in new Test {
+      val result = handler.onServerError(requestHeader, new GatewayTimeoutException("timeout"))
+      header("X-CorrelationId", result) shouldBe Some("generated-id")
+      header("X-Content-Type-Options", result) shouldBe Some("nosniff")
+    }
 
     "return 404 with error body" when {
       "NotFoundException thrown" in new Test {
@@ -246,7 +271,14 @@ class ErrorHandlerSpec extends UnitSpec with GuiceOneAppPerSuite {
       "bootstrap.errorHandler.suppress5xxErrorMessages" -> false
     )
 
-    val handler = new ErrorHandler(configuration, auditConnector, httpAuditEvent)
+    val handler = new ErrorHandler(
+      configuration,
+      auditConnector,
+      httpAuditEvent,
+      new IdGenerator {
+        override def generateCorrelationId: String = "generated-id"
+      })
+
   }
 
 }

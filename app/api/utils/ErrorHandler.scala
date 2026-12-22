@@ -16,6 +16,8 @@
 
 package api.utils
 
+import api.controllers.RequestContext
+import api.controllers.ResultHeaders.withStandardApiHeaders
 import api.models.errors.*
 import api.routing.Versions
 import play.api.*
@@ -36,7 +38,8 @@ import scala.concurrent.*
 class ErrorHandler @Inject() (
     config: Configuration,
     auditConnector: AuditConnector,
-    httpAuditEvent: HttpAuditEvent
+    httpAuditEvent: HttpAuditEvent,
+    idGenerator: IdGenerator
 )(implicit ec: ExecutionContext)
     extends JsonErrorHandler(auditConnector, httpAuditEvent, config) {
 
@@ -47,22 +50,23 @@ class ErrorHandler @Inject() (
   override def onClientError(request: RequestHeader, statusCode: Int, message: String): Future[Result] = {
 
     implicit val headerCarrier: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
+    val correlationId                         = RequestContext.correlationIdFrom(request, idGenerator)
 
     logger.warn(
       message = s"[ErrorHandler][onClientError] error in version " +
         s"${versionIfSpecified(request)}, " +
         s"for (${request.method}) [${request.uri}] with status: " +
-        s" $statusCode and message: $message")
+        s" $statusCode and message: $message, correlationId: $correlationId")
 
-    statusCode match {
+    val response: Result = statusCode match {
 
       case BAD_REQUEST =>
         auditConnector.sendEvent(dataEvent("ServerValidationError", "Request bad format exception", request))
-        Future.successful(BadRequest(BadRequestError.asJson))
+        BadRequest(BadRequestError.asJson)
 
       case NOT_FOUND =>
         auditConnector.sendEvent(dataEvent("ResourceNotFound", "Resource Endpoint Not Found", request))
-        Future.successful(NotFound(NotFoundError.asJson))
+        NotFound(NotFoundError.asJson)
 
       case _ =>
         val errorCode = statusCode match {
@@ -71,7 +75,6 @@ class ErrorHandler @Inject() (
           case UNSUPPORTED_MEDIA_TYPE => InvalidBodyTypeError
           case _                      => MtdError("INVALID_REQUEST", message, BAD_REQUEST)
         }
-
         auditConnector.sendEvent(
           dataEvent(
             eventType = "ClientError",
@@ -81,19 +84,21 @@ class ErrorHandler @Inject() (
           )
         )
 
-        Future.successful(Status(errorCode.httpStatus)(errorCode.asJson))
+        Status(errorCode.httpStatus)(errorCode.asJson)
     }
+    Future.successful(response.withStandardApiHeaders(correlationId))
   }
 
   private def versionIfSpecified(request: RequestHeader): String = Versions.getFromRequest(request).map(_.name).getOrElse("<unspecified>")
 
   override def onServerError(request: RequestHeader, ex: Throwable): Future[Result] = {
     implicit val headerCarrier: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
+    val correlationId                         = RequestContext.correlationIdFrom(request, idGenerator)
 
     logger.warn(
       message = s"[ErrorHandler][onServerError] Internal server error in version " +
         s"${versionIfSpecified(request)}, " +
-        s"for (${request.method}) [${request.uri}] -> ",
+        s"for (${request.method}) [${request.uri}], correlationId: $correlationId -> ",
       ex
     )
 
@@ -123,7 +128,7 @@ class ErrorHandler @Inject() (
       )
     )
 
-    Future.successful(Status(errorCode.httpStatus)(errorCode.asJson))
+    Future.successful(Status(errorCode.httpStatus)(errorCode.asJson).withStandardApiHeaders(correlationId))
   }
 
 }

@@ -32,7 +32,7 @@ class SubmitFinalDeclarationController @Inject() (val authService: EnrolmentsAut
                                                   service: SubmitFinalDeclarationService,
                                                   cc: ControllerComponents,
                                                   auditService: AuditService,
-                                                  idGenerator: IdGenerator)(implicit ec: ExecutionContext, appConfig: api.config.AppConfig)
+                                                  val idGenerator: IdGenerator)(implicit ec: ExecutionContext, appConfig: api.config.AppConfig)
     extends AuthorisedController(cc)
     with Logging {
 
